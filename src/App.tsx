@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Footer from './components/Footer';
 import Header from './components/Header';
+import CanvasPage from './features/canvas/CanvasPage';
 import DiffPage from './features/diff/DiffPage';
 import ForecastPage from './features/forecast/ForecastPage';
 import SortingPage from './features/sorting/SortingPage';
@@ -32,6 +33,8 @@ export default function App() {
       <main id="main" className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/canvas" element={<CanvasPage />} />
+          <Route path="/canvas/:name" element={<CanvasPage />} />
           <Route path="/projects" element={<Projects />} />
           <Route path="/sorting" element={<SortingPage />} />
           <Route path="/diff" element={<DiffPage />} />

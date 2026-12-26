@@ -47,6 +47,16 @@ export default function Home() {
         </ul>
       </section>
 
+      <section aria-labelledby="canvas" className="mt-12">
+        <h2 id="canvas" className="text-2xl">
+          <Link to="/canvas" className="link">Canvas</Link>
+        </h2>
+        <p className="mt-3 max-w-[68ch]">
+          Draw with other people, live. Send someone the link.{' '}
+          <a href={sourceUrl('src/features/canvas')} className="link">Source</a>
+        </p>
+      </section>
+
       <section aria-labelledby="forecast" className="mt-12">
         <h2 id="forecast" className="text-2xl">
           <Link to="/forecast" className="link">Forecast</Link>
