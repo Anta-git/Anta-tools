@@ -23,7 +23,8 @@ export class Synth {
     this.noise = makeNoise(context, 1, () => 1);
 
     const limiter = new DynamicsCompressorNode(context, { threshold: -14, ratio: 6, attack: 0.004, release: 0.18 });
-    limiter.connect(context.destination);
+    // The limiter boosts what it squashes, so bring the result back below clipping.
+    limiter.connect(new GainNode(context, { gain: 0.7 })).connect(context.destination);
     this.output = new GainNode(context, { gain: 0.8 });
     this.output.connect(limiter);
 
@@ -42,7 +43,7 @@ export class Synth {
 
   private bass(frequency: number, at: number, seconds: number): void {
     const end = at + seconds;
-    const level = this.envelope(this.output, [[at, 0], [at + 0.01, 0.42], [end - 0.03, 0.3], [end + 0.05, 0]]);
+    const level = this.envelope(this.output, [[at, 0], [at + 0.01, 0.2], [end - 0.03, 0.15], [end + 0.05, 0]]);
     const filter = new BiquadFilterNode(this.context, { type: 'lowpass', Q: 3 });
     filter.frequency.setValueAtTime(1100, at);
     filter.frequency.exponentialRampToValueAtTime(260, at + 0.25);
@@ -54,7 +55,7 @@ export class Synth {
   /** An electric piano: one sine wave bends the pitch of another, less and less as it rings. */
   private keys(frequency: number, at: number): void {
     const end = at + 1.1;
-    const level = this.envelope(this.output, [[at, 0], [at + 0.004, 0.2], [at + 0.3, 0.07], [end, 0]]);
+    const level = this.envelope(this.output, [[at, 0], [at + 0.004, 0.27], [at + 0.3, 0.1], [end, 0]]);
     level.connect(this.room);
     const carrier = this.tone('sine', frequency, at, end);
     const bend = new GainNode(this.context);
@@ -67,7 +68,7 @@ export class Synth {
   private pad(frequency: number, at: number, seconds: number): void {
     const end = at + seconds;
     const attack = Math.min(0.25, seconds / 2);
-    const level = this.envelope(this.output, [[at, 0], [at + attack, 0.05], [end, 0.045], [end + 0.4, 0]]);
+    const level = this.envelope(this.output, [[at, 0], [at + attack, 0.075], [end, 0.065], [end + 0.4, 0]]);
     level.connect(this.room);
     const filter = new BiquadFilterNode(this.context, { type: 'lowpass', frequency: 1500 });
     filter.connect(level);
