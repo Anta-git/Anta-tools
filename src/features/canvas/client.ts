@@ -7,6 +7,10 @@ const PING_EVERY_MS = 20_000;
 const PONG_WITHIN_MS = 10_000;
 const TRIES_BEFORE_FALLBACK = 3;
 const UNDO_STEPS = 200;
+/** With nothing happening for this long, hang up. The server is paid for by the hour a canvas is open. */
+const REST_AFTER_MS = 10 * 60_000;
+/** Comfortably under the most the server will read in one message. */
+const BRING_CHARS = 200_000;
 
 export type PenStyle = Pick<Stroke, 'colour' | 'erase' | 'width'>;
 
@@ -16,6 +20,12 @@ interface PendingEdit {
   sent: boolean;
 }
 
+/** A canvas and the pictures on it, as one page has them. */
+export interface Copy {
+  items: Item[];
+  pictures: Map<string, Blob>;
+}
+
 /**
  * One person's copy of a canvas.
  *
@@ -23,13 +33,18 @@ interface PendingEdit {
  * you've done that the server hasn't confirmed. You always see the second applied
  * on top of the first, so drawing never waits for the network, and everyone still
  * ends up with the same canvas.
+ *
+ * The server only has a canvas in memory. When it turns out to have lost it, this
+ * hands back the copy it has, which is also how a saved canvas is opened.
  */
 export class CanvasClient {
-  status: 'connecting' | 'online' | 'offline' = 'connecting';
+  status: 'connecting' | 'online' | 'offline' | 'resting' = 'connecting';
   you: Person | null = null;
   people: Person[] = [];
   notice = '';
   usingFallback = false;
+  /** Whether you've changed anything since the last save. */
+  unsaved = false;
   /** What to draw: confirmed and pending together. */
   items: Items = new Map();
   /** Goes up when `items` changes, so the painter knows when its copy is out of date. */
@@ -41,12 +56,18 @@ export class CanvasClient {
   version = 0;
 
   backend: Backend;
+  private readonly pictures = new Map<string, Promise<Blob>>();
   private readonly fallback: Backend | undefined;
   private readonly ids: Ids;
   private confirmed: Items = new Map();
   private incoming: Item[] = [];
   private chatLines: ChatLine[] = [];
   private pending: PendingEdit[] = [];
+  /** Pictures from our own copy that the server is still being sent. */
+  private readonly owed: Items = new Map();
+  private fresh = false;
+  private savedIds: string[] = [];
+  private activeAt = 0;
   private nextEdit = 1;
   private undoing: Change[] = [];
   private redoing: Change[] = [];
@@ -72,8 +93,15 @@ export class CanvasClient {
     return () => { this.listeners.delete(listener); };
   };
 
-  start(): void {
+  start(saved?: Copy | null): void {
     this.stopped = false;
+    this.activeAt = Date.now();
+    if (saved) {
+      this.keepPictures(saved);
+      this.confirmed = new Map(saved.items.map((item) => [item.id, item]));
+      this.savedIds = saved.items.map(({ id }) => id);
+      this.rebuild();
+    }
     this.open();
   }
 
@@ -82,6 +110,98 @@ export class CanvasClient {
     const { connection } = this;
     this.disconnected();
     connection?.close();
+  }
+
+  /** Call this when the person does something, so the connection isn't dropped for lack of use. */
+  active(): void {
+    this.activeAt = Date.now();
+    if (this.status === 'resting') this.open();
+  }
+
+  // Copies
+
+  async copy(): Promise<Copy> {
+    const items = [...this.items.values()];
+    const files = new Set(items.flatMap((item) => (item.kind === 'picture' ? [item.file] : [])));
+    const pictures = await Promise.all([...files].map(async (file) => [file, await this.picture(file)] as const));
+    return { items, pictures: new Map(pictures) };
+  }
+
+  /** Adds whatever is in this copy and not on the canvas. */
+  bring(copy: Copy): void {
+    this.keepPictures(copy);
+    this.hand(copy.items.filter(({ id }) => !this.items.has(id)));
+    this.unsaved = true;
+    this.changed();
+  }
+
+  saved(): void {
+    this.unsaved = false;
+    this.changed();
+  }
+
+  picture(file: string): Promise<Blob> {
+    let picture = this.pictures.get(file);
+    if (!picture) {
+      picture = this.backend.download(file);
+      this.pictures.set(file, picture);
+      picture.catch(() => { this.pictures.delete(file); });
+    }
+    return picture;
+  }
+
+  private keepPictures({ pictures }: Copy): void {
+    for (const [file, blob] of pictures) this.pictures.set(file, Promise.resolve(blob));
+  }
+
+  /** Strokes go straight away, in batches. A picture can't go on the canvas until its file has. */
+  private hand(items: Item[]): void {
+    let batch: Item[] = [];
+    let chars = 0;
+    const send = () => {
+      if (batch.length > 0) this.edit({ do: 'bring', items: batch });
+      batch = [];
+      chars = 0;
+    };
+    for (const item of items) {
+      if (item.kind === 'picture') {
+        this.owed.set(item.id, item);
+        continue;
+      }
+      const size = JSON.stringify(item).length;
+      if (batch.length === LIMITS.itemsAtOnce || chars + size > BRING_CHARS) send();
+      batch.push(item);
+      chars += size;
+    }
+    send();
+    this.rebuild();
+    void this.sendOwed();
+  }
+
+  private async sendOwed(): Promise<void> {
+    const { connection } = this;
+    if (this.status !== 'online') return;
+    for (const { id } of [...this.owed.values()]) {
+      const item = this.owed.get(id);
+      if (item?.kind !== 'picture') continue;
+      let problem = '';
+      try {
+        await this.backend.upload(this.ids, item.file, await this.picture(item.file));
+      } catch (error) {
+        problem = error instanceof Error ? error.message : 'A picture couldn’t be put back';
+      }
+      // It's tried again on the next connection.
+      if (connection !== this.connection) return;
+      // It may have been moved or deleted in the meantime.
+      const now = this.owed.get(id);
+      this.owed.delete(id);
+      if (problem) {
+        this.rebuild();
+        this.showNotice(problem);
+      } else if (now) {
+        this.edit({ do: 'bring', items: [now] });
+      }
+    }
   }
 
   // Drawing
@@ -135,7 +255,9 @@ export class CanvasClient {
   }
 
   async addPicture(picture: Blob, box: Box): Promise<string> {
-    const file = await this.backend.upload(this.ids, picture);
+    const file = newId();
+    await this.backend.upload(this.ids, file, picture);
+    this.pictures.set(file, Promise.resolve(picture));
     const id = newId();
     this.change({ do: 'add', item: { kind: 'picture', id, file, ...box } });
     return id;
@@ -180,6 +302,7 @@ export class CanvasClient {
     this.undoing.push(back);
     if (this.undoing.length > UNDO_STEPS) this.undoing.shift();
     this.redoing = [];
+    this.unsaved = true;
     this.edit(change);
   }
 
@@ -189,6 +312,7 @@ export class CanvasClient {
       // Null if someone else has deleted the thing since. Try the step before it.
       if (!back) continue;
       to.push(back);
+      this.unsaved = true;
       this.edit(change);
       return;
     }
@@ -196,8 +320,10 @@ export class CanvasClient {
   }
 
   private edit(action: Action): void {
+    this.active();
     this.pending.push({ n: this.nextEdit++, action, sent: false });
     if (action.do !== 'say') {
+      if (action.do === 'remove' || action.do === 'place') apply(this.owed, action);
       apply(this.items, action);
       this.itemsVersion++;
     }
@@ -219,7 +345,7 @@ export class CanvasClient {
   }
 
   private rebuild(): void {
-    this.items = new Map(this.confirmed);
+    this.items = new Map([...this.confirmed, ...this.owed]);
     for (const { action } of this.pending) if (action.do !== 'say') apply(this.items, action);
     this.itemsVersion++;
   }
@@ -290,6 +416,14 @@ export class CanvasClient {
 
   /** A dead connection can look open for minutes, so ask for a sign of life. */
   private keepAlive(): void {
+    if (Date.now() - this.activeAt > REST_AFTER_MS) {
+      const { connection } = this;
+      this.disconnected();
+      this.status = 'resting';
+      this.changed();
+      connection?.close();
+      return;
+    }
     this.connection?.ping();
     clearTimeout(this.pongTimer);
     this.pongTimer = setTimeout(() => {
@@ -309,33 +443,30 @@ export class CanvasClient {
   }
 
   private receive(message: ServerMessage): void {
+    // Watching someone else draw counts as using it.
+    if (message.type === 'change' || message.type === 'live' || message.type === 'chat') this.activeAt = Date.now();
     switch (message.type) {
       case 'welcome':
         this.you = message.you;
         this.people = message.people;
-        this.chatLines = message.chat;
+        this.fresh = message.fresh;
+        // A server that has lost the canvas has lost the chat too.
+        if (!this.fresh || message.chat.length > 0) this.chatLines = message.chat;
         this.confirm(message.lastEdit);
         this.incoming = [];
         break;
       case 'items':
         this.incoming.push(...message.items);
         if (!message.done) return;
-        this.confirmed = new Map(this.incoming.map((item) => [item.id, item]));
-        this.incoming = [];
-        this.rebuild();
-        this.status = 'online';
-        this.failures = 0;
-        this.notice = '';
-        for (const edit of this.pending) edit.sent = false;
-        this.sendPending();
-        this.pointsSent = 0;
-        this.keepAlive();
+        this.arrived(this.incoming);
         break;
       case 'change': {
         const { from, n, change } = message;
         apply(this.confirmed, change);
         if (from === this.you?.number) this.confirm(n);
-        else if (this.live.get(from)?.id === (change.do === 'add' ? change.item.id : change.id)) this.live.delete(from);
+        else if (change.do !== 'bring' && this.live.get(from)?.id === (change.do === 'add' ? change.item.id : change.id)) {
+          this.live.delete(from);
+        }
         this.rebuild();
         break;
       }
@@ -362,6 +493,34 @@ export class CanvasClient {
         this.cursors.set(message.from, { x: message.x, y: message.y });
     }
     this.changed();
+  }
+
+  /** The whole canvas has come in, as the server has it. */
+  private arrived(items: Item[]): void {
+    const mine = [...this.items.values()];
+    this.confirmed = new Map(items.map((item) => [item.id, item]));
+    this.incoming = [];
+    this.status = 'online';
+    this.failures = 0;
+    this.notice = '';
+    for (const edit of this.pending) edit.sent = false;
+
+    if (this.fresh && mine.length > 0) {
+      // Our copy already has our unsent changes in it.
+      this.pending = this.pending.filter(({ action }) => action.do === 'say');
+      this.owed.clear();
+      this.hand(mine);
+    } else {
+      this.rebuild();
+      void this.sendOwed();
+      if (this.savedIds.some((id) => !this.items.has(id))) {
+        this.notice = 'This canvas was already open, so you’re seeing it as it is now. Yours is under My saves.';
+      }
+    }
+    this.savedIds = [];
+    this.sendPending();
+    this.pointsSent = 0;
+    this.keepAlive();
   }
 
   private receiveLive(from: number, live: Live | null): void {

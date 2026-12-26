@@ -6,7 +6,10 @@ export const LIMITS = {
   items: 5000,
   pictures: 60,
   pictureBytes: 1_500_000,
+  /** Drawings and pictures together. A canvas lives in the server's memory, and that's 128 MB. */
+  canvasBytes: 20_000_000,
   pointsPerStroke: 2000,
+  itemsAtOnce: 100,
   chatLength: 500,
   chatKept: 200,
   coordinate: 100_000,
@@ -38,7 +41,8 @@ export type ClientMessage =
   | { type: 'cursor'; x: number; y: number };
 
 export type ServerMessage =
-  | { type: 'welcome'; you: Person; lastEdit: number; people: Person[]; chat: ChatLine[] }
+  /** `fresh` means nobody has done anything here since the server made it, so it wants any copy you have. */
+  | { type: 'welcome'; you: Person; lastEdit: number; people: Person[]; chat: ChatLine[]; fresh: boolean }
   /** The items follow the welcome in several messages, because a busy canvas is too big for one. */
   | { type: 'items'; items: Item[]; done: boolean }
   | { type: 'change'; from: number; n: number; change: Change }
@@ -49,7 +53,7 @@ export type ServerMessage =
   | { type: 'live'; from: number; live: Live | null }
   | { type: 'cursor'; from: number; x: number; y: number };
 
-/** Answered with PONG by Cloudflare itself, so checking on a quiet room doesn't wake it. */
+/** A page sends PING to find out whether its connection still works. */
 export const PING = 'ping';
 export const PONG = 'pong';
 
@@ -57,7 +61,7 @@ type Fields = Record<string, unknown>;
 
 const ID = /^[a-z0-9-]{8,40}$/;
 const COLOUR = /^#[0-9a-f]{6}$/;
-const MAX_MESSAGE = 80_000;
+const MAX_MESSAGE = 300_000;
 
 const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null;
 const isId = (value: unknown): value is string => typeof value === 'string' && ID.test(value);
@@ -97,6 +101,11 @@ function parseAction(value: unknown): Action | null {
     case 'add': {
       const item = parseItem(value.item);
       return item && { do: 'add', item };
+    }
+    case 'bring': {
+      if (!Array.isArray(value.items) || value.items.length > LIMITS.itemsAtOnce) return null;
+      const items = value.items.map(parseItem);
+      return items.every((item) => item !== null) ? { do: 'bring', items } : null;
     }
     case 'place': {
       const box = parseBox(value.box);

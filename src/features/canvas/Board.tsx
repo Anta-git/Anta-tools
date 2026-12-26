@@ -54,7 +54,7 @@ export default function Board({ client }: { client: CanvasClient }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let picturesLoaded = 0;
-    const painter = new Painter(canvas, (file) => client.backend.fileUrl(file), () => { picturesLoaded++; });
+    const painter = new Painter(canvas, (file) => client.picture(file), () => { picturesLoaded++; });
     let painted = '';
     let frame = 0;
     const draw = () => {

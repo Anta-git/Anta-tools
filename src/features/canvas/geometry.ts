@@ -54,9 +54,10 @@ export function boundsOf(items: Items): Box | null {
 }
 
 /** Centre a box on screen with some room around it, without blowing up small drawings. */
-export function cameraFor(box: Box, width: number, height: number): Camera {
-  const margin = 40;
-  const zoom = Math.max(MIN_ZOOM, Math.min(
+export function cameraFor(
+  box: Box, width: number, height: number, { margin = 40, minZoom = MIN_ZOOM } = {},
+): Camera {
+  const zoom = Math.max(minZoom, Math.min(
     1,
     (width - margin * 2) / Math.max(1, box.width),
     (height - margin * 2) / Math.max(1, box.height),

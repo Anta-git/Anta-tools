@@ -1,12 +1,14 @@
 import type { Box, Items, Picture, Stroke } from '../../../shared/canvas/model';
 import { colourFor } from '../../../shared/canvas/names';
 import type { Live, Person } from '../../../shared/canvas/protocol';
-import { CORNERS, cornerOf, toScreen, type Camera, type Point } from './geometry';
+import type { Copy } from './client';
+import { boundsOf, cameraFor, CORNERS, cornerOf, toScreen, type Camera, type Point } from './geometry';
 
 const PAPER = '#ffffff';
 const DOTS = '#d5dbe1';
 const SELECTION = '#1d4ed8';
 const DOT_GAP = 32;
+const RETRY_PICTURE_MS = 3000;
 export const HANDLE = 6;
 
 export interface Scene {
@@ -34,14 +36,15 @@ export class Painter {
   private readonly mixed = layer();
   private inkIsFor = '';
   private readonly paths = new WeakMap<number[], Path2D>();
-  private readonly pictures = new Map<string, HTMLImageElement>();
-  private readonly fileUrl: (file: string) => string;
+  /** Null while one is loading. */
+  private readonly pictures = new Map<string, ImageBitmap | null>();
+  private readonly fetchPicture: (file: string) => Promise<Blob>;
   private readonly onPictureLoaded: () => void;
 
-  constructor(canvas: HTMLCanvasElement, fileUrl: (file: string) => string, onPictureLoaded: () => void) {
+  constructor(canvas: HTMLCanvasElement, fetchPicture: (file: string) => Promise<Blob>, onPictureLoaded: () => void) {
     this.canvas = canvas;
     this.screen = contextOf(canvas);
-    this.fileUrl = fileUrl;
+    this.fetchPicture = fetchPicture;
     this.onPictureLoaded = onPictureLoaded;
   }
 
@@ -116,8 +119,9 @@ export class Painter {
     const { x, y } = toScreen(camera, box);
     const width = box.width * camera.zoom;
     const height = box.height * camera.zoom;
-    const picture = this.load(file);
-    if (picture.complete && picture.naturalWidth > 0) {
+    const picture = this.pictures.get(file);
+    if (picture === undefined) void this.load(file);
+    if (picture) {
       ctx.drawImage(picture, x, y, width, height);
     } else {
       ctx.fillStyle = DOTS;
@@ -125,16 +129,49 @@ export class Painter {
     }
   }
 
-  private load(file: string): HTMLImageElement {
-    let picture = this.pictures.get(file);
-    if (!picture) {
-      picture = new Image();
-      picture.onload = this.onPictureLoaded;
-      picture.src = this.fileUrl(file);
-      this.pictures.set(file, picture);
+  private async load(file: string): Promise<void> {
+    this.pictures.set(file, null);
+    try {
+      this.pictures.set(file, await createImageBitmap(await this.fetchPicture(file)));
+    } catch {
+      setTimeout(() => {
+        this.pictures.delete(file);
+        this.onPictureLoaded();
+      }, RETRY_PICTURE_MS);
+      return;
     }
-    return picture;
+    this.onPictureLoaded();
   }
+}
+
+/** A small image of a whole canvas, as a data URL. */
+export async function thumbnail({ items, pictures }: Copy, width: number, height: number): Promise<string> {
+  const [paper, ink] = [layer(), layer()];
+  for (const { canvas } of [paper, ink]) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  paper.fillStyle = PAPER;
+  paper.fillRect(0, 0, width, height);
+  const bounds = boundsOf(new Map(items.map((item) => [item.id, item])));
+  if (!bounds) return paper.canvas.toDataURL('image/webp');
+
+  const camera = cameraFor(bounds, width, height, { margin: 12, minZoom: 0 });
+  lookThrough(ink, camera, 1);
+  for (const item of items) {
+    if (item.kind === 'stroke') {
+      drawStroke(ink, item, pathThrough(item.points));
+      continue;
+    }
+    const file = pictures.get(item.file);
+    if (!file) continue;
+    const { x, y } = toScreen(camera, item);
+    const picture = await createImageBitmap(file);
+    paper.drawImage(picture, x, y, item.width * camera.zoom, item.height * camera.zoom);
+    picture.close();
+  }
+  paper.drawImage(ink.canvas, 0, 0);
+  return paper.canvas.toDataURL('image/webp');
 }
 
 function contextOf(canvas: HTMLCanvasElement): CanvasRenderingContext2D {

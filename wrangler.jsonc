@@ -17,14 +17,21 @@
   "triggers": { "crons": ["*/5 * * * *"] },
   // One Durable Object per shared canvas.
   "durable_objects": {
-    "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
+    "bindings": [{ "name": "CANVAS", "class_name": "LiveCanvas" }]
   },
-  "migrations": [{ "tag": "canvas-rooms", "new_sqlite_classes": ["CanvasRoom"] }],
+  "migrations": [
+    { "tag": "canvas-rooms", "new_sqlite_classes": ["CanvasRoom"] },
+    // CanvasRoom stored its canvases. This deletes it and all of them.
+    { "tag": "nothing-stored", "deleted_classes": ["CanvasRoom"], "new_sqlite_classes": ["LiveCanvas"] }
+  ],
+  // Canvases one address can open in a minute.
+  "ratelimits": [{ "name": "OPENS", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
   // Branch previews get their own canvases, apart from the live site's.
   "previews": {
     "durable_objects": {
-      "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
-    }
+      "bindings": [{ "name": "CANVAS", "class_name": "LiveCanvas" }]
+    },
+    "ratelimits": [{ "name": "OPENS", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
   },
   "compatibility_flags": [
     "nodejs_compat"
