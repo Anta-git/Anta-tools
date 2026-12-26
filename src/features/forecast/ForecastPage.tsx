@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { parseCoordinates } from '../../../shared/weather';
-import ProjectLayout from '../../components/ProjectLayout';
+import { usePageTitle } from '../../components/usePageTitle';
 import { loadForecast } from './api';
 import {
   describeWeather,
@@ -14,28 +14,10 @@ import {
 } from './format';
 import HourlyChart from './HourlyChart';
 import PlaceSearch from './PlaceSearch';
+import ScorecardSection from './ScorecardSection';
 import { useAsync } from './useAsync';
 
 const DEFAULT_PLACE = { name: 'Kansas City', latitude: 39.1, longitude: -94.58 };
-
-const notes = [
-  {
-    heading: 'An API between the page and the data',
-    body: 'The page calls a small API on Cloudflare Workers, which checks the request, asks Open-Meteo and returns only the fields the page needs. Both sides share one set of TypeScript types, so changing the response breaks the build instead of the page.',
-  },
-  {
-    heading: 'Caching',
-    body: 'Coordinates are rounded to about a kilometre so nearby requests share a cached answer. A forecast counts as fresh for ten minutes and is kept for a day: if Open-Meteo is down, the older copy is better than an error.',
-  },
-  {
-    heading: 'When things fail',
-    body: 'Open-Meteo limits requests by IP address, and Workers share theirs. If the API is refused and has nothing cached, the page asks Open-Meteo itself. Typing a new search cancels the one before it, so a slow answer can’t overwrite a newer one.',
-  },
-  {
-    heading: 'Tests',
-    body: 'The API takes its clock, cache and network as arguments. The tests use that to cover expired caches, upstream failures, malformed data and invalid requests without touching the network.',
-  },
-];
 
 /** Load by query string, so the address in the bar always reproduces the page. */
 async function load(query: string, signal: AbortSignal) {
@@ -45,6 +27,7 @@ async function load(query: string, signal: AbortSignal) {
 }
 
 export default function ForecastPage() {
+  usePageTitle('Weather forecast');
   const [params, setParams] = useSearchParams();
   const [units, setUnits] = useState<Units>('us');
 
@@ -54,11 +37,14 @@ export default function ForecastPage() {
   const forecast = result.status === 'done' ? result.value.data : null;
 
   return (
-    <ProjectLayout
-      title="Weather forecast"
-      summary="A week of weather for any place, served by a small caching API that runs at the network edge."
-      notes={notes}
-    >
+    <div className="mx-auto max-w-6xl px-5 pt-6 sm:px-8 sm:pt-10">
+      <h1 className="text-3xl sm:text-4xl">Weather forecast</h1>
+      <p className="mb-8 mt-2 max-w-[68ch] text-muted">
+        The data comes from <a href="https://open-meteo.com/" className="link">Open-Meteo</a>, which collects forecasts
+        from national weather services. When you pick a place, this site’s server asks their API for it and keeps the
+        answer for ten minutes, so the next person looking nearby gets it straight away.
+      </p>
+
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PlaceSearch
           onSelect={({ name, latitude, longitude }) => {
@@ -137,12 +123,13 @@ export default function ForecastPage() {
             </table>
 
             <p className="mt-6 text-sm text-muted">
-              Loaded from {result.value.source}. Weather data by{' '}
-              <a href="https://open-meteo.com/" className="link">Open-Meteo.com</a>.
+              Loaded from {result.value.source}.
             </p>
           </>
         )}
       </section>
-    </ProjectLayout>
+
+      <ScorecardSection units={units} />
+    </div>
   );
 }

@@ -8,6 +8,7 @@ function setup(upstream: () => Response) {
   const fetch = vi.fn<Platform['fetch']>(() => Promise.resolve(upstream()));
   const platform: Platform = {
     fetch,
+    db: undefined as unknown as D1Database, // the scorecard has its own tests, with a real one
     cache: {
       match: (key) => Promise.resolve(store.get(key)?.clone()),
       put: (key, response) => {

@@ -2,6 +2,8 @@
  * The contract between the browser and the Worker, plus the code that turns
  * Open-Meteo's responses into it. Units are metric; the page converts.
  */
+import { list, number, object, optionalNumber, optionalText, text } from './fields';
+
 export interface Place {
   name: string;
   /** State, province or similar, when known. */
@@ -27,14 +29,6 @@ export interface Forecast {
 
 export interface ApiError {
   error: string;
-}
-
-/** Thrown when Open-Meteo answers with something we don't recognise. */
-export class UnexpectedResponse extends Error {
-  constructor(field: string) {
-    super(`Unexpected weather data: ${field}`);
-    this.name = 'UnexpectedResponse';
-  }
 }
 
 export interface Coordinates {
@@ -85,33 +79,8 @@ export function searchUrl(query: string): string {
   return url.href;
 }
 
-// The parsers below check every field they use, so a change upstream shows up
-// as a clear error rather than as "NaN°" on the page.
-
-type Fields = Record<string, unknown>;
-
-function object(value: unknown, field: string): Fields {
-  if (typeof value !== 'object' || value === null) throw new UnexpectedResponse(field);
-  return value as Fields;
-}
-
-function number(value: unknown, field: string): number {
-  if (typeof value !== 'number') throw new UnexpectedResponse(field);
-  return value;
-}
-
-function text(value: unknown, field: string): string {
-  if (typeof value !== 'string') throw new UnexpectedResponse(field);
-  return value;
-}
-
-function list(value: unknown, field: string): unknown[] {
-  if (!Array.isArray(value)) throw new UnexpectedResponse(field);
-  return value;
-}
-
-const optionalText = (value: unknown) => (typeof value === 'string' ? value : null);
-const optionalNumber = (value: unknown) => (typeof value === 'number' ? value : null);
+// The parsers check every field they use, so a change upstream shows up as a
+// clear error rather than as "NaN°" on the page.
 
 export function parseForecast(data: unknown): Forecast {
   const root = object(data, 'response');

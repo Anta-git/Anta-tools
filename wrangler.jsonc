@@ -11,6 +11,10 @@
     // Everything else is served as a static file without running the Worker.
     "run_worker_first": ["/api/*"]
   },
+  // No database_id: the first deploy creates the database and later ones find it.
+  "d1_databases": [{ "binding": "DB", "database_name": "forecast-scorecard" }],
+  // The accuracy collector. Each run does a few jobs, and most have none to do.
+  "triggers": { "crons": ["*/5 * * * *"] },
   // One Durable Object per shared canvas.
   "durable_objects": {
     "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
