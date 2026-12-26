@@ -1,42 +1,50 @@
-# Anta-tools
+# anta.tools
 
-Personal project hub — a portfolio of small interactive web tools, visualizations, and game experiments.
+My portfolio site: three small web projects, each with a working page, its source, its tests and notes on how it was built.
 
-**Live features:**
+| Project | What it does | Worth a look |
+| --- | --- | --- |
+| [Sorting](https://anta.tools/sorting) | Plays five sorting algorithms step by step, in either direction, and counts their work | [`trace.ts`](src/features/sorting/trace.ts) rebuilds any step from periodic checkpoints |
+| [Text diff](https://anta.tools/diff) | Compares texts by line and by word, and exports a patch | [`myers.ts`](src/features/diff/myers.ts) implements Myers' O(ND) algorithm without a library |
+| [Forecast](https://anta.tools/forecast) | Shows a week of weather for any place | [`api.ts`](worker/api.ts) is a caching API that survives upstream failures |
 
-- **Sorting Visuals** — step-by-step sorting algorithm visualizer (Bubble Sort, Heap Sort) with audio feedback, adjustable speed/size, and a generator-based engine that keeps algorithm logic React-free
-- **Grid Battle** — four pathfinding-style strategies (BFS, DFS, Random Walk, Greedy) compete to claim territory on a walled grid
-- **Missouri Weather** — live current conditions via the [Open-Meteo API](https://open-meteo.com/)
-- **Horror Game Concept** — UI mockup for a horror idle game
+## Stack
 
-## Tech stack
-
-- React 19 + TypeScript
-- Vite
-- Tailwind CSS v4
-- React Router
-- Deployed on Cloudflare Workers (custom domain)
+React 19, TypeScript, Vite, Tailwind CSS v4 and Cloudflare Workers. Tests run on Vitest. GitHub Actions lints, tests and builds every pull request.
 
 ## Development
 
+Needs Node 22 or newer.
+
 ```bash
 npm install
-npm run dev      # local dev server
-npm run lint     # eslint (type-checked rules)
-npm run build    # type-check + production build
-npm run preview  # build + serve via wrangler
-npm run deploy   # build + deploy to Cloudflare
+npm run dev       # local server, including the API
+npm test          # unit and property tests
+npm run lint      # ESLint with type-checked rules
+npm run build     # type-check and production build
+npm run preview   # build, then serve with wrangler
+npm run deploy    # build, then deploy to Cloudflare
 ```
 
-## Project structure
+## Layout
 
 ```
 src/
-  components/   # shared UI + algorithm engines (sorting, grid-battle)
-  hooks/        # stateful logic consumed by pages (useSorting, useGridBattle)
-  pages/        # one component per route (apps/, games/)
-  types/        # shared types and constants
-  utils/        # helpers (Web Audio tone synthesis)
+  features/     one folder per project: logic, UI and tests together
+  components/   shared page parts
+  pages/        home and 404
+  site.ts       public name and links
+shared/         types and parsing used by both the browser and the Worker
+worker/         the /api endpoints
 ```
 
-The visualizers follow a common pattern: pure generator functions produce step-by-step snapshots, a custom hook consumes them on a timer, and the page component stays purely presentational.
+The logic in each feature is plain TypeScript with no React in it, which is what makes it easy to test.
+
+## API
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/forecast?lat=39.1&lon=-94.58` | Current conditions, 48 hours and 7 days, in metric units |
+| `GET /api/places?q=columbia` | Up to six matching places |
+
+The `X-Cache` response header is `HIT`, `MISS` or `STALE`. Weather data comes from [Open-Meteo](https://open-meteo.com/).

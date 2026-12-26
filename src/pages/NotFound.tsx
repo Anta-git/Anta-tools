@@ -1,19 +1,13 @@
-// Catch-all page for unknown routes.
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
+import { usePageTitle } from '../components/usePageTitle';
 
 export default function NotFound() {
+  usePageTitle('Page not found');
   return (
-    <div className="max-w-2xl mx-auto px-6 py-12">
-      <h1 className="text-4xl font-light mb-4">404 — Page Not Found</h1>
-      <p className="text-zinc-400 mb-8">
-        That page doesn't exist (or is one of the broken ones).
-      </p>
-      <Link
-        to="/"
-        className="text-sky-400 hover:text-sky-300 hover:underline transition-colors"
-      >
-        ← Back home
-      </Link>
+    <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
+      <h1 className="text-4xl">There's no page at this address</h1>
+      <p className="mt-4 text-lg text-muted">It may have moved when the site was rebuilt.</p>
+      <Link to="/" className="link mt-8 inline-block">Go to the home page</Link>
     </div>
   );
 }

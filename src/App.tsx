@@ -1,47 +1,52 @@
-/**
- * Root layout component.
- *
- * Handles the global page shell (navbar, main content area) and
- * declares every client-side route in one place. Adding a new page means
- * adding a single <Route> entry here and the corresponding page component.
- */
-import { Routes, Route } from "react-router-dom";
-import Navbar from "./components/Navbar";
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import Footer from './components/Footer';
+import Header from './components/Header';
+import DiffPage from './features/diff/DiffPage';
+import ForecastPage from './features/forecast/ForecastPage';
+import SortingPage from './features/sorting/SortingPage';
+import Home from './pages/Home';
+import NotFound from './pages/NotFound';
 
-import Home from "./pages/Home";
-import Games from "./pages/games/Games";
-import Apps from "./pages/apps/Apps";
-import Sorting from "./pages/apps/Sorting";
-import GridBattle from "./pages/apps/GridBattle";
-import Weather from "./pages/apps/Weather";
-import HorrorGame from "./pages/games/HorrorGame";
-import About from "./pages/About";
-import NotFound from "./pages/NotFound";
+/** The router keeps the old scroll position on navigation; browsers don't. */
+function useScrollOnNavigate() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [pathname, hash]);
+}
 
-function App() {
+export default function App() {
+  useScrollOnNavigate();
+
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-950 text-zinc-200">
-      <Navbar />
-
-      {/* Each page declares its own width container — narrow text pages
-          use max-w-2xl while visualization pages need max-w-4xl. */}
-      <main className="flex-1">
+    <div className="flex min-h-screen flex-col">
+      <a
+        href="#main"
+        className="button sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10"
+      >
+        Skip to content
+      </a>
+      <Header />
+      <main id="main" className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/games" element={<Games />} />
-          <Route path="/apps" element={<Apps />} />
-          <Route path="/apps/sorting" element={<Sorting />} />
-          <Route path="/apps/grid-battle" element={<GridBattle />} />
-          <Route path="/apps/weather" element={<Weather />} />
-          <Route path="/games/horror-game" element={<HorrorGame />} />
-          <Route path="/about" element={<About />} />
+          <Route path="/sorting" element={<SortingPage />} />
+          <Route path="/diff" element={<DiffPage />} />
+          <Route path="/forecast" element={<ForecastPage />} />
+
+          {/* Addresses from the previous version of the site. */}
+          <Route path="/apps" element={<Navigate to="/#projects" replace />} />
+          <Route path="/apps/sorting" element={<Navigate to="/sorting" replace />} />
+          <Route path="/apps/weather" element={<Navigate to="/forecast" replace />} />
+          <Route path="/about" element={<Navigate to="/#about" replace />} />
+
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-
-      {/* <Footer /> */}
+      <Footer />
     </div>
   );
 }
-
-export default App;

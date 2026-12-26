@@ -1,8 +1,131 @@
-/* Global stylesheet — Tailwind handles utility classes; we only
-   override base body styles that apply everywhere. */
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
-body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.7;
+/* Every colour is a light/dark pair, so components never need dark: variants. */
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+
+  --color-ground: light-dark(#f3f5f7, #10161c);
+  --color-panel: light-dark(#ffffff, #18212a);
+  --color-line: light-dark(#d3dae1, #2c3843);
+  --color-ink: light-dark(#14202b, #e6ecf1);
+  --color-muted: light-dark(#52616f, #9dabb8);
+  --color-accent: light-dark(#b93b12, #ff8a5c);
+
+  /* Low to high, used wherever a number is drawn as a colour. */
+  --color-low: light-dark(#1d4e89, #6fa8e8);
+  --color-mid: light-dark(#1f8a7d, #49bfae);
+  --color-high: light-dark(#d9481c, #ff8a5c);
+
+  --color-added: light-dark(#e0f2e6, #143024);
+  --color-added-strong: light-dark(#a9ddbb, #23613f);
+  --color-removed: light-dark(#fbe6df, #3a1f1a);
+  --color-removed-strong: light-dark(#f3b9a8, #7a3425);
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-stretch: 112%;
+    font-weight: 640;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  button,
+  select,
+  summary,
+  input[type="checkbox"],
+  input[type="range"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input[type="range"],
+  input[type="checkbox"] {
+    accent-color: var(--color-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .link:hover {
+    color: var(--color-accent);
+  }
+
+  .button {
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    background: var(--color-panel);
+    padding: 0.4rem 0.9rem;
+    font-weight: 550;
+  }
+  .button:hover:not(:disabled) {
+    border-color: var(--color-ink);
+  }
+  .button:disabled {
+    opacity: 0.5;
+  }
+  .button-primary,
+  .button[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  .field {
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    background: var(--color-panel);
+    padding: 0.4rem 0.7rem;
+  }
+
+  .panel {
+    border: 1px solid var(--color-line);
+    border-radius: 6px;
+    background: var(--color-panel);
+  }
+}
+
+.weave-reveal {
+  animation: weave-reveal 2.4s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes weave-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .weave-reveal {
+    animation: none;
+  }
 }
