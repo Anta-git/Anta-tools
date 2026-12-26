@@ -5,31 +5,6 @@ import { toPatch } from './patch';
 import { sampleAfter, sampleBefore } from './sample';
 import { diffText, toRows } from './textDiff';
 
-const notes = [
-  {
-    heading: 'The algorithm',
-    body: (
-      <>
-        This is Myers’ O(ND) algorithm, the default in Git, written from{' '}
-        <a className="link" href="https://doi.org/10.1007/BF01840446">the 1986 paper</a>. Its cost grows
-        with the number of differences, so a small edit in a big file is quick.
-      </>
-    ),
-  },
-  {
-    heading: 'Lines, then words',
-    body: 'Lines are compared first. When a removed line sits beside an added one, the same function runs again on their words to mark what changed. If the two lines share too little, the word marks are dropped because they only add noise.',
-  },
-  {
-    heading: 'A known limit',
-    body: 'Finding the shortest result takes memory that grows with the square of the number of changes. Past 2,000 changed lines the tool stops searching and shows the differing part as one replacement, which is correct but not the shortest.',
-  },
-  {
-    heading: 'Tests',
-    body: 'Generated pairs of texts check two promises: applying the edits to the first always gives the second, and no shorter set of edits exists, confirmed against a slower textbook method. The patch output is applied by a small parser in the tests.',
-  },
-];
-
 interface EditorProps {
   label: string;
   value: string;
@@ -98,9 +73,8 @@ export default function DiffPage() {
   return (
     <ProjectLayout
       title="Text diff"
-      summary="Compare two pieces of text or code. Everything runs in your browser, so nothing you paste is uploaded."
+      summary="Paste two versions of something. Nothing gets uploaded."
       source="src/features/diff"
-      notes={notes}
     >
       <div className="grid gap-5 md:grid-cols-2">
         <Editor label="Before" value={before} onChange={setBefore} />
@@ -136,6 +110,12 @@ export default function DiffPage() {
       </div>
 
       {rows.length > 0 && <DiffView key={`${deferredBefore}\0${deferredAfter}`} rows={rows} layout={layout} />}
+
+      <p className="mt-10 max-w-[65ch] text-muted">
+        Uses <a className="link" href="https://doi.org/10.1007/BF01840446">Myers’ 1986 algorithm</a>, which is also
+        Git’s default. Past 2,000 changed lines it stops looking for the shortest diff and shows one big replacement.
+        “Copy as patch” gives you something <code>git apply</code> will take.
+      </p>
     </ProjectLayout>
   );
 }

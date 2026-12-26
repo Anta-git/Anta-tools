@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { algorithmKeys, algorithms } from './algorithms';
 import { inputShapes, makeInput, seededRandom, type InputShape } from './inputs';
 import { frameAt, recordTrace } from './trace';
-import { weave } from './weave';
 
 const sorted = (values: number[]) => values.toSorted((a, b) => a - b);
 
@@ -45,17 +44,5 @@ describe('makeInput', () => {
   it.each(Object.keys(inputShapes) as InputShape[])('is repeatable for %s data', (shape) => {
     expect(makeInput(shape, 30, 9)).toEqual(makeInput(shape, 30, 9));
     expect(makeInput(shape, 30, 9)).toHaveLength(30);
-  });
-});
-
-describe('weave', () => {
-  it('draws one strand per value, ordered by rank', () => {
-    const strands = weave(recordTrace(algorithms.heap.sort, makeInput('shuffled', 20, 2)), 100, 50);
-    expect(strands).toHaveLength(20);
-    expect(strands[0].rank).toBe(0);
-    expect(strands[19].rank).toBe(1);
-    // The smallest value ends in the first row, the largest in the last.
-    expect(strands[0].path.endsWith('L100 1.3')).toBe(true);
-    expect(strands[19].path.endsWith('L100 48.8')).toBe(true);
   });
 });

@@ -3,6 +3,6 @@ import { site } from '../site';
 
 export function usePageTitle(title?: string) {
   useEffect(() => {
-    document.title = title ? `${title} | ${site.handle}` : `${site.handle} | Software developer`;
+    document.title = title ? `${title} | ${site.handle}` : `${site.handle} | Software engineer`;
   }, [title]);
 }
