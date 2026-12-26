@@ -6,7 +6,7 @@ const projects = [
   {
     to: '/forecast',
     title: 'Forecast',
-    text: 'Weather for any city, through a caching API on Cloudflare Workers.',
+    text: 'Scores three weather models against airport thermometers, and has a forecast for anywhere.',
     source: 'worker',
   },
   {

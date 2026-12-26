@@ -3,6 +3,7 @@
 Source for [anta.tools](https://anta.tools).
 
 - `worker/` is the weather API. It caches [Open-Meteo](https://open-meteo.com/) at the edge and serves an old copy if they stop answering.
+- `worker/accuracy/` scores weather models against airport thermometers. A cron job runs every five minutes, works through a job table in D1 and stores the results there. Wrangler creates the database on the first deploy, and the job creates its tables.
 - `shared/` has the types and response parsing that both the API and the site use.
 - `src/features/` has the site's projects: forecast, text diff, sorting, and the board on the home page.
 
@@ -24,6 +25,8 @@ Needs Node 22.
 ```
 GET /api/forecast?lat=39.1&lon=-94.58   now, 48 hours, 7 days (metric)
 GET /api/places?q=columbia              up to six matches
+GET /api/accuracy                       error by model and days ahead (°C)
+GET /api/accuracy/KMCI                  last five days at one airport
 ```
 
-`X-Cache` is `HIT`, `MISS` or `STALE`.
+`X-Cache` is `HIT`, `MISS` or `STALE`. The accuracy endpoints answer 404 until there is data.

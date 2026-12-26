@@ -170,7 +170,7 @@ function Results({ scorecard, units }: { scorecard: Scorecard; units: Units }) {
 export default function ScorecardSection({ units }: { units: Units }) {
   const { result, retry } = useAsync('/api/accuracy', loadScorecard);
   return (
-    <section aria-labelledby="scorecard" className="panel min-h-[42rem] p-5 sm:p-8">
+    <section aria-labelledby="scorecard" className={`panel p-5 sm:p-8 ${result.status === 'loading' ? 'min-h-[42rem]' : ''}`}>
       <h2 id="scorecard" className="mb-1 text-2xl">How wrong were the last forecasts?</h2>
       {result.status === 'loading' && <p role="status" className="text-muted">Loading the scores…</p>}
       {result.status === 'failed' && (

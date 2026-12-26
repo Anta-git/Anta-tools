@@ -52,8 +52,9 @@ export default function Home() {
           <Link to="/forecast" className="link">Forecast</Link>
         </h2>
         <p className="mb-6 mt-3 max-w-[68ch]">
-          A weather API on Cloudflare Workers. Opening this page sent it eight requests. HIT means the answer was
-          cached at the edge, MISS means it had to go ask <a href="https://open-meteo.com/" className="link">Open-Meteo</a>.
+          Which weather model should you trust? This checks ECMWF, GFS and ICON every day against thermometers at 16
+          airports, up to seven days out. The board below is the live API, and opening this page sent it eight
+          requests. HIT means the answer was cached at the edge, MISS means it had to go ask <a href="https://open-meteo.com/" className="link">Open-Meteo</a>.
           If they’re down, you get the last good copy.{' '}
           <a href={sourceUrl('worker')} className="link">Source</a>
         </p>
