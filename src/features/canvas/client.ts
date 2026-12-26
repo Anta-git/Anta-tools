@@ -150,6 +150,11 @@ export class CanvasClient {
     return picture;
   }
 
+  /** Gets them while the server has them, so that this page could hand them back. */
+  private fetchPictures(items: Item[]): void {
+    for (const item of items) if (item.kind === 'picture') this.picture(item.file).catch(() => undefined);
+  }
+
   private keepPictures({ pictures }: Copy): void {
     for (const [file, blob] of pictures) this.pictures.set(file, Promise.resolve(blob));
   }
@@ -463,6 +468,8 @@ export class CanvasClient {
       case 'change': {
         const { from, n, change } = message;
         apply(this.confirmed, change);
+        if (change.do === 'add') this.fetchPictures([change.item]);
+        else if (change.do === 'bring') this.fetchPictures(change.items);
         if (from === this.you?.number) this.confirm(n);
         else if (change.do !== 'bring' && this.live.get(from)?.id === (change.do === 'add' ? change.item.id : change.id)) {
           this.live.delete(from);
@@ -499,6 +506,7 @@ export class CanvasClient {
   private arrived(items: Item[]): void {
     const mine = [...this.items.values()];
     this.confirmed = new Map(items.map((item) => [item.id, item]));
+    this.fetchPictures(items);
     this.incoming = [];
     this.status = 'online';
     this.failures = 0;

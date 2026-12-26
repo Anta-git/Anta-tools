@@ -6,7 +6,7 @@ import { Room } from '../shared/canvas/room';
 const SWEEP_MS = 60_000;
 
 export interface CanvasEnv {
-  CANVAS: DurableObjectNamespace<LiveCanvas>;
+  CANVAS: DurableObjectNamespace<CanvasRoom>;
   /** How often one address can open a canvas. Set in wrangler.jsonc. */
   OPENS: RateLimit;
 }
@@ -14,11 +14,11 @@ export interface CanvasEnv {
 /**
  * Runs one canvas. Cloudflare keeps a single copy per canvas, so its edits have one order.
  *
- * It never touches its storage: a canvas is gone soon after the last person leaves.
+ * It stores nothing: a canvas is gone soon after the last person leaves.
  * That rules out Cloudflare's hibernating WebSockets, which would drop the canvas
  * from memory while people still had it open.
  */
-export class LiveCanvas extends DurableObject<CanvasEnv> {
+export class CanvasRoom extends DurableObject<CanvasEnv> {
   private readonly room = new Room<WebSocket>({
     now: () => Date.now(),
     send: (socket, message) => { if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); },
@@ -50,6 +50,11 @@ export class LiveCanvas extends DurableObject<CanvasEnv> {
       this.stopIfEmpty();
     }, SWEEP_MS);
     return new Response(null, { status: 101, webSocket: theirs });
+  }
+
+  /** Canvases used to be stored, each with an alarm for 30 days after its last visit. This clears those out. */
+  override async alarm(): Promise<void> {
+    await this.ctx.storage.deleteAll();
   }
 
   addFile(clientId: string, id: string, type: string, bytes: ArrayBuffer): string | null {

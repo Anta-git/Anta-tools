@@ -8,7 +8,10 @@ import { CanvasClient } from './client';
 import { cameraFor, resize, toCanvas, toScreen, zoomAt } from './geometry';
 
 beforeEach(() => { vi.useFakeTimers(); });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 const settle = (ms = 200) => vi.advanceTimersByTimeAsync(ms);
 const ids = () => ({ client: crypto.randomUUID(), browser: crypto.randomUUID() });
@@ -263,7 +266,7 @@ describe('when the server has lost the canvas', () => {
     return { backend, restart };
   }
 
-  it('is handed back by the people who had it open', async () => {
+  it.each([['the person who added the picture', 0.9], ['someone else', 0]])('is handed back by %s', async (_, wait) => {
     const { backend, restart } = forgetful();
     const [alice, bob] = [new CanvasClient(backend, ids()), new CanvasClient(backend, ids())];
     alice.start();
@@ -277,7 +280,9 @@ describe('when the server has lost the canvas', () => {
     await settle();
     const before = drawn(alice);
 
+    // The wait before reconnecting is random. This decides who gets there first.
     restart();
+    vi.spyOn(Math, 'random').mockReturnValueOnce(1 - wait).mockReturnValueOnce(wait);
     await settle(5000);
     const carol = new CanvasClient(backend, ids());
     carol.start();

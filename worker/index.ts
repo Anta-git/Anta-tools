@@ -4,7 +4,7 @@ import { runCollector } from './accuracy/collect';
 import { handleRequest } from './api';
 import { handleCanvas, type CanvasEnv } from './canvas';
 
-export { LiveCanvas } from './canvas';
+export { CanvasRoom } from './canvas';
 
 interface Env extends CanvasEnv {
   DB: D1Database;
