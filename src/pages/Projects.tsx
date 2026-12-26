@@ -4,9 +4,15 @@ import { sourceUrl } from '../site';
 
 const projects = [
   {
+    to: '/canvas',
+    title: 'Canvas',
+    text: 'Draw with other people, live. Send someone the link.',
+    source: 'src/features/canvas',
+  },
+  {
     to: '/forecast',
     title: 'Forecast',
-    text: 'Scores three weather models against airport thermometers, and has a forecast for anywhere.',
+    text: 'Weather for any city, through a caching API on Cloudflare Workers.',
     source: 'worker',
   },
   {

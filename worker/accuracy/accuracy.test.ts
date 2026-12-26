@@ -123,7 +123,8 @@ describe('job queue', () => {
   });
 });
 
-describe('collector', () => {
+// Each backfill is hundreds of real queries, which takes seconds on a busy machine.
+describe('collector', { timeout: 30_000 }, () => {
   it('backfills two weeks and scores them correctly', async () => {
     await collector().drain();
     const scorecard = await readScorecard(db);
@@ -229,7 +230,7 @@ describe('statistics', () => {
   });
 });
 
-describe('accuracy endpoints', () => {
+describe('accuracy endpoints', { timeout: 30_000 }, () => {
   const get = (path: string) =>
     handleRequest(new Request(`https://example.com${path}`), {
       db,

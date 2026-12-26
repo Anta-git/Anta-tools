@@ -2,13 +2,18 @@
 import { STATIONS } from '../shared/accuracy';
 import { runCollector } from './accuracy/collect';
 import { handleRequest } from './api';
+import { handleCanvas, type CanvasRoom } from './canvas';
+
+export { CanvasRoom } from './canvas';
 
 interface Env {
+  CANVAS: DurableObjectNamespace<CanvasRoom>;
   DB: D1Database;
 }
 
 export default {
   fetch(request, env, ctx) {
+    if (new URL(request.url).pathname.startsWith('/api/canvas/')) return handleCanvas(request, env.CANVAS);
     return handleRequest(request, {
       fetch: (url, init) => fetch(url, init),
       cache: caches.default,

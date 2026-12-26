@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { parseCoordinates } from '../../../shared/weather';
-import ProjectLayout from '../../components/ProjectLayout';
+import { usePageTitle } from '../../components/usePageTitle';
 import { loadForecast } from './api';
 import {
   describeWeather,
@@ -19,17 +19,6 @@ import { useAsync } from './useAsync';
 
 const DEFAULT_PLACE = { name: 'Kansas City', latitude: 39.1, longitude: -94.58 };
 
-const notes = [
-  {
-    heading: 'Collecting',
-    body: 'Every five minutes a Worker checks a job table in D1 for airport-days it hasn’t collected. Each job fetches the measurements and the old forecasts, then saves both with the scores in one transaction. Failed jobs wait and retry. If a run dies halfway, its jobs come free again after ten minutes.',
-  },
-  {
-    heading: 'Scoring',
-    body: 'An hour only counts if all three models have a forecast for it, so none of them gains by skipping hard hours. The margins compare models on the same days. Days in a row have similar weather, so the true margins are a little wider than shown.',
-  },
-];
-
 /** Load by query string, so the address in the bar always reproduces the page. */
 async function load(query: string, signal: AbortSignal) {
   const at = parseCoordinates(new URLSearchParams(query));
@@ -38,6 +27,7 @@ async function load(query: string, signal: AbortSignal) {
 }
 
 export default function ForecastPage() {
+  usePageTitle('Weather forecast');
   const [params, setParams] = useSearchParams();
   const [units, setUnits] = useState<Units>('us');
 
@@ -47,28 +37,28 @@ export default function ForecastPage() {
   const forecast = result.status === 'done' ? result.value.data : null;
 
   return (
-    <ProjectLayout
-      title="Forecast"
-      summary="Three weather models, checked every day against airport thermometers. Below that, the current forecast for anywhere."
-      source="worker"
-      notes={notes}
-    >
-      <div role="group" aria-label="Units" className="mb-4 flex gap-2">
-        <button type="button" className="button" aria-pressed={units === 'us'} onClick={() => { setUnits('us'); }}>
-          °F, mph
-        </button>
-        <button type="button" className="button" aria-pressed={units === 'metric'} onClick={() => { setUnits('metric'); }}>
-          °C, km/h
-        </button>
-      </div>
-      <ScorecardSection units={units} />
+    <div className="mx-auto max-w-6xl px-5 pt-6 sm:px-8 sm:pt-10">
+      <h1 className="text-3xl sm:text-4xl">Weather forecast</h1>
+      <p className="mb-8 mt-2 max-w-[68ch] text-muted">
+        The data comes from <a href="https://open-meteo.com/" className="link">Open-Meteo</a>, which collects forecasts
+        from national weather services. When you pick a place, this site’s server asks their API for it and keeps the
+        answer for ten minutes, so the next person looking nearby gets it straight away.
+      </p>
 
-      <div className="mt-12">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <PlaceSearch
           onSelect={({ name, latitude, longitude }) => {
             setParams({ place: name, lat: latitude.toFixed(2), lon: longitude.toFixed(2) });
           }}
         />
+        <div role="group" aria-label="Units" className="flex gap-2">
+          <button type="button" className="button" aria-pressed={units === 'us'} onClick={() => { setUnits('us'); }}>
+            °F, mph
+          </button>
+          <button type="button" className="button" aria-pressed={units === 'metric'} onClick={() => { setUnits('metric'); }}>
+            °C, km/h
+          </button>
+        </div>
       </div>
 
       <section aria-label={`Weather in ${place.name}`} className="panel mt-6 min-h-[42rem] p-5 sm:p-8">
@@ -133,12 +123,13 @@ export default function ForecastPage() {
             </table>
 
             <p className="mt-6 text-sm text-muted">
-              Loaded from {result.value.source}. Weather data by{' '}
-              <a href="https://open-meteo.com/" className="link">Open-Meteo.com</a>.
+              Loaded from {result.value.source}.
             </p>
           </>
         )}
       </section>
-    </ProjectLayout>
+
+      <ScorecardSection units={units} />
+    </div>
   );
 }

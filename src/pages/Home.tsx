@@ -47,14 +47,23 @@ export default function Home() {
         </ul>
       </section>
 
+      <section aria-labelledby="canvas" className="mt-12">
+        <h2 id="canvas" className="text-2xl">
+          <Link to="/canvas" className="link">Canvas</Link>
+        </h2>
+        <p className="mt-3 max-w-[68ch]">
+          Draw with other people, live. Send someone the link.{' '}
+          <a href={sourceUrl('src/features/canvas')} className="link">Source</a>
+        </p>
+      </section>
+
       <section aria-labelledby="forecast" className="mt-12">
         <h2 id="forecast" className="text-2xl">
           <Link to="/forecast" className="link">Forecast</Link>
         </h2>
         <p className="mb-6 mt-3 max-w-[68ch]">
-          Which weather model should you trust? This checks ECMWF, GFS and ICON every day against thermometers at 16
-          airports, up to seven days out. The board below is the live API, and opening this page sent it eight
-          requests. HIT means the answer was cached at the edge, MISS means it had to go ask <a href="https://open-meteo.com/" className="link">Open-Meteo</a>.
+          A weather API on Cloudflare Workers. Opening this page sent it eight requests. HIT means the answer was
+          cached at the edge, MISS means it had to go ask <a href="https://open-meteo.com/" className="link">Open-Meteo</a>.
           If they’re down, you get the last good copy.{' '}
           <a href={sourceUrl('worker')} className="link">Source</a>
         </p>

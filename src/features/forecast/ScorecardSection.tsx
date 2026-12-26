@@ -156,35 +156,32 @@ function Results({ scorecard, units }: { scorecard: Scorecard; units: Units }) {
         </div>
       </details>
 
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-6 max-w-[80ch] text-sm text-muted">
         {jobs.done.toLocaleString('en-US')} airport-days collected
         {jobs.pending > 0 && `, ${jobs.pending.toString()} still to do`}
-        {jobs.lost > 0 && `, ${jobs.lost.toString()} missed for good`}. Forecasts from{' '}
-        <a href="https://open-meteo.com/" className="link">Open-Meteo.com</a>, measurements from{' '}
-        <a href="https://aviationweather.gov/" className="link">aviationweather.gov</a>.
+        {jobs.lost > 0 && `, ${jobs.lost.toString()} missed for good`}. An hour only counts if all three models have a
+        forecast for it, so none of them gains by skipping hard hours. Days in a row have similar weather, so the true
+        margins are a little wider than shown.
       </p>
     </>
   );
 }
 
+/** Shown only once there are scores, so the forecast above never sits over an empty panel. */
 export default function ScorecardSection({ units }: { units: Units }) {
-  const { result, retry } = useAsync('/api/accuracy', loadScorecard);
+  const { result } = useAsync('/api/accuracy', loadScorecard);
+  if (result.status !== 'done' || !result.value) return null;
   return (
-    <section aria-labelledby="scorecard" className={`panel p-5 sm:p-8 ${result.status === 'loading' ? 'min-h-[42rem]' : ''}`}>
-      <h2 id="scorecard" className="mb-1 text-2xl">How wrong were the last forecasts?</h2>
-      {result.status === 'loading' && <p role="status" className="text-muted">Loading the scores…</p>}
-      {result.status === 'failed' && (
-        <div role="alert">
-          <p>The scores didn’t load.</p>
-          <button type="button" onClick={retry} className="button mt-4">Try again</button>
-        </div>
-      )}
-      {result.status === 'done' &&
-        (result.value ? (
-          <Results scorecard={result.value} units={units} />
-        ) : (
-          <p className="text-muted">Still collecting the first two weeks of data. This takes a few hours.</p>
-        ))}
+    <section aria-labelledby="scorecard" className="mt-16">
+      <h2 id="scorecard" className="text-2xl">How wrong were the last forecasts?</h2>
+      <p className="mb-6 mt-2 max-w-[68ch] text-muted">
+        Every day the server looks up what three weather models said one to seven days earlier, and compares that with
+        what thermometers at {STATIONS.length} airports measured. The old forecasts come from Open-Meteo and the
+        measurements from <a href="https://aviationweather.gov/" className="link">aviationweather.gov</a>.
+      </p>
+      <div className="panel p-5 sm:p-8">
+        <Results scorecard={result.value} units={units} />
+      </div>
     </section>
   );
 }

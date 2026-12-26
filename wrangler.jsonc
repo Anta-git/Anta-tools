@@ -15,6 +15,17 @@
   "d1_databases": [{ "binding": "DB", "database_name": "forecast-scorecard" }],
   // The accuracy collector. Each run does a few jobs, and most have none to do.
   "triggers": { "crons": ["*/5 * * * *"] },
+  // One Durable Object per shared canvas.
+  "durable_objects": {
+    "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
+  },
+  "migrations": [{ "tag": "canvas-rooms", "new_sqlite_classes": ["CanvasRoom"] }],
+  // Branch previews get their own canvases, apart from the live site's.
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
+    }
+  },
   "compatibility_flags": [
     "nodejs_compat"
   ]
