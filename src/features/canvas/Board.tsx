@@ -304,7 +304,7 @@ export default function Board({ client }: { client: CanvasClient }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div role="toolbar" aria-label="Drawing" className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-3">
-        <div role="group" aria-label="Tool" className="flex gap-1.5">
+        <div role="group" aria-label="Tool" className="flex flex-wrap gap-1.5">
           {tools.map(({ name, label, key }) => (
             <button
               key={name}

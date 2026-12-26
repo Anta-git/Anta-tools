@@ -1,52 +1,30 @@
 # anta.tools
 
-My portfolio site: four web projects, each with a working page, its source, its tests and notes on how it was built.
+Source for [anta.tools](https://anta.tools).
 
-| Project | What it does | Worth a look |
-| --- | --- | --- |
-| [Sorting](https://anta.tools/sorting) | Plays five sorting algorithms step by step, in either direction, and counts their work | [`trace.ts`](src/features/sorting/trace.ts) rebuilds any step from periodic checkpoints |
-| [Text diff](https://anta.tools/diff) | Compares texts by line and by word, and exports a patch | [`myers.ts`](src/features/diff/myers.ts) implements Myers' O(ND) algorithm without a library |
-| [Canvas](https://anta.tools/canvas) | Drawing, pictures and chat on a canvas shared live with anyone who has the link | [`room.ts`](shared/canvas/room.ts) orders everyone's edits, and [`client.ts`](src/features/canvas/client.ts) survives lost connections |
-| [Forecast](https://anta.tools/forecast) | Shows a week of weather for any place | [`api.ts`](worker/api.ts) is a caching API that survives upstream failures |
+- `worker/` is the weather API and the server for the shared canvas. The weather API caches [Open-Meteo](https://open-meteo.com/) at the edge and serves an old copy if they stop answering.
+- `shared/` has the types and response parsing that both the API and the site use.
+- `src/features/` has the site's projects: the shared canvas ([notes](src/features/canvas/README.md)), forecast, text diff, sorting, and the board on the home page.
 
-## Stack
-
-React 19, TypeScript, Vite, Tailwind CSS v4 and Cloudflare Workers. Tests run on Vitest. GitHub Actions lints, tests and builds every pull request.
-
-## Development
-
-Needs Node 22 or newer.
+React, TypeScript, Vite, Tailwind, Cloudflare Workers.
 
 ```bash
 npm install
-npm run dev       # local server, including the API
-npm test          # unit and property tests
-npm run lint      # ESLint with type-checked rules
-npm run build     # type-check and production build
-npm run preview   # build, then serve with wrangler
-npm run deploy    # build, then deploy to Cloudflare
+npm run dev       # site and API together
+npm test
+npm run lint
+npm run build
+npm run deploy
 ```
 
-## Layout
-
-```
-src/
-  features/     one folder per project: logic, UI and tests together
-  components/   shared page parts
-  pages/        home and 404
-  site.ts       public name and links
-shared/         types and parsing used by both the browser and the Worker
-worker/         the /api endpoints
-```
-
-The logic in each feature is plain TypeScript with no React in it, which is what makes it easy to test.
+Needs Node 22.
 
 ## API
 
-| Endpoint | Returns |
-| --- | --- |
-| `GET /api/forecast?lat=39.1&lon=-94.58` | Current conditions, 48 hours and 7 days, in metric units |
-| `GET /api/canvas/:name` | A WebSocket for one shared canvas |
-| `GET /api/places?q=columbia` | Up to six matching places |
+```
+GET /api/forecast?lat=39.1&lon=-94.58   now, 48 hours, 7 days (metric)
+GET /api/places?q=columbia              up to six matches
+GET /api/canvas/:name                   WebSocket for one shared canvas
+```
 
-The `X-Cache` response header is `HIT`, `MISS` or `STALE`. Weather data comes from [Open-Meteo](https://open-meteo.com/).
+`X-Cache` is `HIT`, `MISS` or `STALE`.

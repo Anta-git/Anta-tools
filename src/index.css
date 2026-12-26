@@ -12,7 +12,7 @@
   --color-muted: light-dark(#52616f, #9dabb8);
   --color-accent: light-dark(#b93b12, #ff8a5c);
 
-  /* Low to high, used wherever a number is drawn as a colour. */
+  /* Cold to hot on the weather board; also the sorting and chart colours. */
   --color-low: light-dark(#1d4e89, #6fa8e8);
   --color-mid: light-dark(#1f8a7d, #49bfae);
   --color-high: light-dark(#d9481c, #ff8a5c);
@@ -110,22 +110,5 @@
     border: 1px solid var(--color-line);
     border-radius: 6px;
     background: var(--color-panel);
-  }
-}
-
-.weave-reveal {
-  animation: weave-reveal 2.4s cubic-bezier(0.3, 0, 0.2, 1) both;
-}
-@keyframes weave-reveal {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .weave-reveal {
-    animation: none;
   }
 }
