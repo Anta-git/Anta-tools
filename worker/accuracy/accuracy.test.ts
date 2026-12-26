@@ -239,7 +239,8 @@ describe('accuracy endpoints', () => {
       now: () => NOON * 1000,
     });
 
-  it('says so when nothing has been collected', async () => {
+  it('says so when nothing has been collected, even before the first run', async () => {
+    await db.batch(['forecasts', 'observations', 'reports'].map((t) => db.prepare(`DROP TABLE ${t}`)));
     expect((await get('/api/accuracy')).status).toBe(404);
     expect((await get('/api/accuracy/KMCI')).status).toBe(404);
     expect((await get('/api/accuracy/NOPE')).status).toBe(404);

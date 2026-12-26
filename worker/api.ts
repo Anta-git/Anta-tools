@@ -20,6 +20,7 @@ import {
   type ApiError,
 } from '../shared/weather';
 import { readHistory, readScorecard } from './accuracy/report';
+import { createTables } from './accuracy/schema';
 
 /** What the handler needs from the platform, so tests can supply their own. */
 export interface Platform {
@@ -67,6 +68,12 @@ function json(body: unknown, status: number, headers: Record<string, string> = {
 const failure = (status: number, error: string, headers?: Record<string, string>) =>
   json({ error } satisfies ApiError, status, headers);
 
+/** Right after the first deploy, visitors can get here before the collector has made its tables. */
+const collected = (read: (db: D1Database) => Promise<unknown>) => async ({ db }: Platform) => {
+  await createTables(db);
+  return read(db);
+};
+
 export async function handleRequest(request: Request, platform: Platform): Promise<Response> {
   const url = new URL(request.url);
 
@@ -85,12 +92,12 @@ export async function handleRequest(request: Request, platform: Platform): Promi
       break;
     }
     case '/api/accuracy':
-      source = { key: url.origin + url.pathname, load: ({ db }) => readScorecard(db), freshSeconds: 5 * 60 };
+      source = { key: url.origin + url.pathname, load: collected(readScorecard), freshSeconds: 5 * 60 };
       break;
     default: {
       const station = STATIONS.find(({ id }) => url.pathname === `/api/accuracy/${id}`);
       if (!station) return failure(404, 'No such endpoint');
-      source = { key: url.origin + url.pathname, load: ({ db }) => readHistory(db, station.id), freshSeconds: 5 * 60 };
+      source = { key: url.origin + url.pathname, load: collected((db) => readHistory(db, station.id)), freshSeconds: 5 * 60 };
     }
   }
 
