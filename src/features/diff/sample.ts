@@ -1,43 +1,20 @@
-export const sampleBefore = `import { getUser } from "./users";
+export const sampleOriginal = `Hi everyone,
 
-export async function loadProfile(id) {
-  const user = await getUser(id);
-  const posts = await getPosts(id);
+The game night is on Friday at 7pm at my place.
+Bring a snack to share and any games you like.
+There's street parking out front.
 
-  if (!user) {
-    return null;
-  }
+We'll finish around 11.
 
-  return {
-    name: user.name,
-    joined: user.createdAt,
-    posts: posts,
-  };
-}
-
-export function formatName(user) {
-  return user.first + " " + user.last;
-}
+See you there!
 `;
 
-export const sampleAfter = `import { getPosts } from "./posts";
-import { getUser } from "./users";
+export const sampleChanged = `Hi everyone,
 
-export async function loadProfile(id) {
-  const [user, posts] = await Promise.all([getUser(id), getPosts(id)]);
+The game night is on Saturday at 6pm at my place.
+Bring a drink to share and any games you like.
+The buzzer is broken, so text me when you arrive.
+There's street parking out front.
 
-  if (!user) {
-    throw new NotFoundError("user", id);
-  }
-
-  return {
-    name: user.name,
-    joined: user.createdAt,
-    posts,
-  };
-}
-
-export function formatName(user) {
-  return \`\${user.first} \${user.last}\`;
-}
+See you there!
 `;
