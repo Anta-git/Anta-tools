@@ -7,15 +7,14 @@ import ForecastPage from './features/forecast/ForecastPage';
 import SortingPage from './features/sorting/SortingPage';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
+import Projects from './pages/Projects';
 
 /** The router keeps the old scroll position on navigation; browsers don't. */
 function useScrollOnNavigate() {
-  const { pathname, hash } = useLocation();
+  const { pathname } = useLocation();
   useEffect(() => {
-    const target = hash ? document.getElementById(hash.slice(1)) : null;
-    if (target) target.scrollIntoView();
-    else window.scrollTo(0, 0);
-  }, [pathname, hash]);
+    window.scrollTo(0, 0);
+  }, [pathname]);
 }
 
 export default function App() {
@@ -33,15 +32,16 @@ export default function App() {
       <main id="main" className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/projects" element={<Projects />} />
           <Route path="/sorting" element={<SortingPage />} />
           <Route path="/diff" element={<DiffPage />} />
           <Route path="/forecast" element={<ForecastPage />} />
 
           {/* Addresses from the previous version of the site. */}
-          <Route path="/apps" element={<Navigate to="/#projects" replace />} />
+          <Route path="/apps" element={<Navigate to="/projects" replace />} />
           <Route path="/apps/sorting" element={<Navigate to="/sorting" replace />} />
           <Route path="/apps/weather" element={<Navigate to="/forecast" replace />} />
-          <Route path="/about" element={<Navigate to="/#about" replace />} />
+          <Route path="/about" element={<Navigate to="/" replace />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

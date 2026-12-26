@@ -5,25 +5,6 @@ import { inputShapes, makeInput, type InputShape } from './inputs';
 import Player from './Player';
 import { recordTrace } from './trace';
 
-const notes = [
-  {
-    heading: 'Algorithms as generators',
-    body: 'Each sort is a plain generator that yields the comparisons and moves it makes. It has no idea a browser exists, so the same code runs the animation, fills the table and is checked by the tests.',
-  },
-  {
-    heading: 'Stepping backwards',
-    body: 'A sort is recorded in full before it plays. The recording keeps a copy of the array every 256 operations, so any step can be rebuilt by replaying at most 256 operations from the nearest copy. Storing the array at every step would be simpler, but at 120 values bubble sort takes more than ten thousand of them.',
-  },
-  {
-    heading: 'Counting work, not time',
-    body: 'The table compares operations, because timing arrays this small in a browser mostly measures noise. Try “Few distinct values” at a large size: this quicksort splits badly around repeated values, and the count shows it.',
-  },
-  {
-    heading: 'Tests',
-    body: 'Every algorithm is run against hundreds of generated arrays, including empty, single-value and repeated-value ones, and compared with the built-in sort. Seeking to a step is checked against playing up to it.',
-  },
-];
-
 export default function SortingPage() {
   const [selected, setSelected] = useState<AlgorithmKey>('heap');
   const [shape, setShape] = useState<InputShape>('shuffled');
@@ -41,9 +22,8 @@ export default function SortingPage() {
   return (
     <ProjectLayout
       title="Sorting"
-      summary="Play five sorting algorithms on the same data, one operation at a time, and compare how much work each one does."
+      summary="Five sorts, same data. Drag the slider to run one backwards."
       source="src/features/sorting"
-      notes={notes}
     >
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div role="group" aria-label="Algorithm" className="flex flex-wrap gap-2">
@@ -93,7 +73,7 @@ export default function SortingPage() {
         label={algorithms[selected].label}
       />
 
-      <h2 className="mt-12 text-2xl">Work done on this data</h2>
+      <h2 className="mt-12 text-2xl">Operation counts</h2>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-xl">
           <thead className="border-b border-line text-sm text-muted">
@@ -120,6 +100,11 @@ export default function SortingPage() {
           </tbody>
         </table>
       </div>
+      <p className="mt-6 max-w-[65ch] text-muted">
+        The whole sort is recorded before it plays, with a copy of the array saved every 256 steps. Moving the
+        slider starts from the nearest copy and replays from there. Quicksort falls apart on “Few distinct
+        values” because all the duplicates land on one side of the pivot.
+      </p>
     </ProjectLayout>
   );
 }
