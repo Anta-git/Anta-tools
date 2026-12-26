@@ -1,7 +1,10 @@
 /** What the scorecard endpoints return. Temperatures and errors are in °C. */
 
-/** Days between making a forecast and the hour it is for. */
-export const LEADS = [1, 2, 3, 4, 5, 6, 7] as const;
+/**
+ * Days between making a forecast and the hour it is for. It stops at six because
+ * Open-Meteo has no older ICON forecasts, and all three models have to be compared.
+ */
+export const LEADS = [1, 2, 3, 4, 5, 6] as const;
 
 export const MODELS = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless'] as const;
 export type Model = (typeof MODELS)[number];

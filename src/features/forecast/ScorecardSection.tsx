@@ -81,7 +81,7 @@ function Results({ scorecard, units }: { scorecard: Scorecard; units: Units }) {
       </p>
       <div className="mt-6">
         <LineChart
-          label="Average temperature error for forecasts made one to seven days ahead"
+          label="Average temperature error for forecasts made one to six days ahead"
           height={300}
           fromZero
           dots
@@ -175,7 +175,7 @@ export default function ScorecardSection({ units }: { units: Units }) {
     <section aria-labelledby="scorecard" className="mt-16">
       <h2 id="scorecard" className="text-2xl">How wrong were the last forecasts?</h2>
       <p className="mb-6 mt-2 max-w-[68ch] text-muted">
-        Every day the server looks up what three weather models said one to seven days earlier, and compares that with
+        Every day the server looks up what three weather models said one to six days earlier, and compares that with
         what thermometers at {STATIONS.length} airports measured. The old forecasts come from Open-Meteo and the
         measurements from <a href="https://aviationweather.gov/" className="link">aviationweather.gov</a>.
       </p>

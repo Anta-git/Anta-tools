@@ -51,7 +51,7 @@ export function parseObservations(data: unknown, day: number): Observation[] {
   return [...nearest].map(([hour, { temperature }]) => ({ hour, temperature })).sort((a, b) => a.hour - b.hour);
 }
 
-/** Open-Meteo keeps old model runs, so this returns what was forecast 1 to 7 days before. */
+/** Open-Meteo keeps old model runs, so this returns what was forecast on each of the days before. */
 export function forecastsUrl({ latitude, longitude }: Station, day: number): string {
   const url = new URL('https://previous-runs-api.open-meteo.com/v1/forecast');
   url.search = new URLSearchParams({
