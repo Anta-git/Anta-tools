@@ -10,8 +10,6 @@ export interface Side {
   /** Line number, starting at 1. */
   number: number;
   segments: Segment[];
-  /** Set on a last line that doesn't end in a newline. */
-  missingNewline: boolean;
 }
 
 export type Row =
@@ -22,12 +20,11 @@ export interface TextDiff {
   a: string[];
   b: string[];
   edits: Edit[];
-  added: number;
-  removed: number;
 }
 
-/** Lines keep their newline, so a missing one at the end counts as a change. */
-export const splitLines = (text: string): string[] => text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+/** A newline at the very end finishes the last line; it doesn't start another. */
+export const splitLines = (text: string): string[] =>
+  text === '' ? [] : text.replace(/\n$/, '').split('\n');
 
 const collapseWhitespace = (line: string) => line.trim().replace(/\s+/g, ' ');
 
@@ -37,13 +34,7 @@ export function diffText(before: string, after: string, ignoreWhitespace = false
   const edits = ignoreWhitespace
     ? diff(a.map(collapseWhitespace), b.map(collapseWhitespace))
     : diff(a, b);
-  return {
-    a,
-    b,
-    edits,
-    added: edits.filter((e) => e.kind === 'insert').length,
-    removed: edits.filter((e) => e.kind === 'delete').length,
-  };
+  return { a, b, edits };
 }
 
 /** Words, runs of spaces and single punctuation marks. */
@@ -89,8 +80,7 @@ export function diffWords(before: string, after: string): [Segment[], Segment[]]
 export function toRows({ a, b, edits }: TextDiff): Row[] {
   const side = (lines: string[], index: number, segments?: Segment[]): Side => ({
     number: index + 1,
-    segments: segments ?? [{ text: lines[index].replace(/\n$/, ''), changed: false }],
-    missingNewline: !lines[index].endsWith('\n'),
+    segments: segments ?? [{ text: lines[index], changed: false }],
   });
 
   const rows: Row[] = [];
@@ -101,10 +91,7 @@ export function toRows({ a, b, edits }: TextDiff): Row[] {
   const flush = () => {
     for (let i = 0; i < Math.max(deleted.length, inserted.length); i++) {
       if (i < deleted.length && i < inserted.length) {
-        const [left, right] = diffWords(
-          a[deleted[i]].replace(/\n$/, ''),
-          b[inserted[i]].replace(/\n$/, ''),
-        );
+        const [left, right] = diffWords(a[deleted[i]], b[inserted[i]]);
         rows.push({ kind: 'change', left: side(a, deleted[i], left), right: side(b, inserted[i], right) });
       } else {
         rows.push({
@@ -128,6 +115,23 @@ export function toRows({ a, b, edits }: TextDiff): Row[] {
   }
   flush();
   return rows;
+}
+
+export interface Summary {
+  changed: number;
+  added: number;
+  removed: number;
+}
+
+export function summarize(rows: Row[]): Summary {
+  const summary = { changed: 0, added: 0, removed: 0 };
+  for (const row of rows) {
+    if (row.kind === 'equal') continue;
+    if (row.left && row.right) summary.changed++;
+    else if (row.right) summary.added++;
+    else summary.removed++;
+  }
+  return summary;
 }
 
 export interface Section {

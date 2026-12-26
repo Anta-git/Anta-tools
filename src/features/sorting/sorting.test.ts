@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { algorithmKeys, algorithms } from './algorithms';
+import { estimateTimes, formatTime } from './estimate';
 import { inputShapes, makeInput, seededRandom, type InputShape } from './inputs';
 import { frameAt, recordTrace } from './trace';
 
@@ -44,5 +45,22 @@ describe('makeInput', () => {
   it.each(Object.keys(inputShapes) as InputShape[])('is repeatable for %s data', (shape) => {
     expect(makeInput(shape, 30, 9)).toEqual(makeInput(shape, 30, 9));
     expect(makeInput(shape, 30, 9)).toHaveLength(30);
+  });
+});
+
+describe('estimateTimes', () => {
+  it('compares every sort with the fastest', () => {
+    const estimates = estimateTimes([
+      { trace: { comparisons: 100, writes: 100 }, nsPerOp: 2 },
+      { trace: { comparisons: 60, writes: 40 }, nsPerOp: 2 },
+      { trace: { comparisons: 60, writes: 40 }, nsPerOp: 2.001 },
+    ]);
+    expect(estimates.map((e) => e.percentSlower)).toEqual([100, 0, 1]);
+    expect(estimates[0].nanoseconds).toBe(400);
+  });
+
+  it('switches units', () => {
+    expect(formatTime(431.6)).toBe('432 ns');
+    expect(formatTime(5840)).toBe('5.8 µs');
   });
 });

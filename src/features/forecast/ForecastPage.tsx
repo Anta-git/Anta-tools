@@ -55,9 +55,8 @@ export default function ForecastPage() {
 
   return (
     <ProjectLayout
-      title="Forecast"
+      title="Weather forecast"
       summary="A week of weather for any place, served by a small caching API that runs at the network edge."
-      source="worker"
       notes={notes}
     >
       <div className="flex flex-wrap items-end justify-between gap-4">

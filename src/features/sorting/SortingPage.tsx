@@ -3,6 +3,7 @@ import ProjectLayout from '../../components/ProjectLayout';
 import { algorithmKeys, algorithms, type AlgorithmKey } from './algorithms';
 import { inputShapes, makeInput, type InputShape } from './inputs';
 import Player from './Player';
+import { estimateTimes, formatTime } from './estimate';
 import { recordTrace } from './trace';
 
 export default function SortingPage() {
@@ -16,14 +17,14 @@ export default function SortingPage() {
     return algorithmKeys.map((key) => ({ key, trace: recordTrace(algorithms[key].sort, input) }));
   }, [shape, size, seed]);
 
+  const estimates = estimateTimes(traces.map(({ key, trace }) => ({ trace, nsPerOp: algorithms[key].nsPerOp })));
   const current = traces.find(({ key }) => key === selected) ?? traces[0];
-  const number = 'py-2.5 pl-4 text-right tabular-nums';
+  const number = 'whitespace-nowrap px-3 py-2.5 text-right tabular-nums';
 
   return (
     <ProjectLayout
       title="Sorting"
-      summary="Five sorts, same data. Drag the slider to run one backwards."
-      source="src/features/sorting"
+      summary="Pick a sort and press play. Drag the slider to go back and forth."
     >
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div role="group" aria-label="Algorithm" className="flex flex-wrap gap-2">
@@ -73,37 +74,46 @@ export default function SortingPage() {
         label={algorithms[selected].label}
       />
 
-      <h2 className="mt-12 text-2xl">Operation counts</h2>
+      <h2 className="mt-12 text-2xl">Which is fastest here?</h2>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-xl">
+        <table className="w-full min-w-3xl">
           <thead className="border-b border-line text-sm text-muted">
             <tr>
-              <th scope="col" className="py-2 text-left font-medium">Algorithm</th>
-              <th scope="col" className="py-2 pl-4 text-right font-medium">Comparisons</th>
-              <th scope="col" className="py-2 pl-4 text-right font-medium">Array writes</th>
-              <th scope="col" className="py-2 pl-4 text-right font-medium">Average case</th>
-              <th scope="col" className="py-2 pl-4 text-right font-medium">Worst case</th>
-              <th scope="col" className="py-2 pl-4 text-right font-medium">Extra space</th>
+              <th scope="col" className="px-3 py-2 text-left font-medium">Algorithm</th>
+              {['Estimated time', 'Speed', 'Comparisons', 'Array writes', 'Average case', 'Worst case', 'Extra space'].map(
+                (heading) => (
+                  <th key={heading} scope="col" className="px-3 py-2 text-right font-medium">{heading}</th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
-            {traces.map(({ key, trace }) => (
-              <tr key={key} className={`border-b border-line ${key === selected ? 'font-semibold' : ''}`}>
-                <th scope="row" className="py-2.5 text-left font-[inherit]">{algorithms[key].label}</th>
-                <td className={number}>{trace.comparisons.toLocaleString()}</td>
-                <td className={number}>{trace.writes.toLocaleString()}</td>
-                <td className={number}>{algorithms[key].average}</td>
-                <td className={number}>{algorithms[key].worst}</td>
-                <td className={number}>{algorithms[key].space}</td>
-              </tr>
-            ))}
+            {traces.map(({ key, trace }, i) => {
+              const { nanoseconds, percentSlower } = estimates[i];
+              return (
+                <tr
+                  key={key}
+                  className={`border-b border-line ${percentSlower === 0 ? 'bg-added' : ''} ${key === selected ? 'font-semibold' : ''}`}
+                >
+                  <th scope="row" className="px-3 py-2.5 text-left font-[inherit]">{algorithms[key].label}</th>
+                  <td className={number}>{formatTime(nanoseconds)}</td>
+                  <td className={number}>
+                    {percentSlower === 0 ? 'Fastest' : `${percentSlower.toLocaleString()}% slower`}
+                  </td>
+                  <td className={number}>{trace.comparisons.toLocaleString()}</td>
+                  <td className={number}>{trace.writes.toLocaleString()}</td>
+                  <td className={number}>{algorithms[key].average}</td>
+                  <td className={number}>{algorithms[key].worst}</td>
+                  <td className={number}>{algorithms[key].space}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      <p className="mt-6 max-w-[65ch] text-muted">
-        The whole sort is recorded before it plays, with a copy of the array saved every 256 steps. Moving the
-        slider starts from the nearest copy and replays from there. Quicksort falls apart on “Few distinct
-        values” because all the duplicates land on one side of the pivot.
+      <p className="mt-4 max-w-[65ch] text-sm text-muted">
+        Times are estimates: comparisons plus writes, multiplied by how long one took on average when each sort was
+        timed in Node.js on shuffled data. Your computer will differ. The animation speed has nothing to do with it.
       </p>
     </ProjectLayout>
   );
