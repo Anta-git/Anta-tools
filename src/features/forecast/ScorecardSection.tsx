@@ -32,7 +32,7 @@ const days = (n: number) => (n === 1 ? '1 day' : `${n.toString()} days`);
 function verdict({ scores }: Scorecard['leads'][number], units: Units): string {
   const [best, second] = [...scores].sort((a, b) => a.error - b.error);
   const { behind } = second;
-  const start = `${SHORT[best.forecaster]} is closest, off by ${formatError(best.error, units)} on average.`;
+  const start = `Across all airports, ${SHORT[best.forecaster]} is closest, off by ${formatError(best.error, units)} on average.`;
   if (!behind) return start;
   const gap = `${SHORT[second.forecaster]} is ${formatError(behind.by, units)} worse, give or take ${formatError(behind.margin, units)}`;
   return `${start} ${gap}${behind.by > behind.margin ? '.' : ', so that lead could be luck.'}`;
