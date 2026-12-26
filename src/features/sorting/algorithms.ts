@@ -114,16 +114,22 @@ function* mergeSort(a: number[], lo = 0, hi = a.length): Generator<Op, void> {
   }
 }
 
-/** Adding an algorithm means writing its generator and adding one entry here. */
+/**
+ * Adding an algorithm means writing its generator and adding one entry here.
+ *
+ * `nsPerOp` is the average time of one comparison or write, measured on
+ * shuffled data by scripts/measure-sort-cost.ts. It differs because some sorts
+ * are harder for a processor to predict, and merge sort allocates arrays.
+ */
 export const algorithms = {
-  bubble: { label: 'Bubble', average: 'O(n²)', worst: 'O(n²)', space: 'O(1)', sort: bubbleSort },
-  insertion: { label: 'Insertion', average: 'O(n²)', worst: 'O(n²)', space: 'O(1)', sort: insertionSort },
-  heap: { label: 'Heap', average: 'O(n log n)', worst: 'O(n log n)', space: 'O(1)', sort: heapSort },
-  quick: { label: 'Quick', average: 'O(n log n)', worst: 'O(n²)', space: 'O(log n)', sort: (a) => quickSort(a) },
-  merge: { label: 'Merge', average: 'O(n log n)', worst: 'O(n log n)', space: 'O(n)', sort: (a) => mergeSort(a) },
+  bubble: { label: 'Bubble', average: 'O(n²)', worst: 'O(n²)', space: 'O(1)', nsPerOp: 2.4, sort: bubbleSort },
+  insertion: { label: 'Insertion', average: 'O(n²)', worst: 'O(n²)', space: 'O(1)', nsPerOp: 0.9, sort: insertionSort },
+  heap: { label: 'Heap', average: 'O(n log n)', worst: 'O(n log n)', space: 'O(1)', nsPerOp: 2.6, sort: heapSort },
+  quick: { label: 'Quick', average: 'O(n log n)', worst: 'O(n²)', space: 'O(log n)', nsPerOp: 3.4, sort: (a) => quickSort(a) },
+  merge: { label: 'Merge', average: 'O(n log n)', worst: 'O(n log n)', space: 'O(n)', nsPerOp: 9.3, sort: (a) => mergeSort(a) },
 } as const satisfies Record<
   string,
-  { label: string; average: string; worst: string; space: string; sort: SortFn }
+  { label: string; average: string; worst: string; space: string; nsPerOp: number; sort: SortFn }
 >;
 
 export type AlgorithmKey = keyof typeof algorithms;

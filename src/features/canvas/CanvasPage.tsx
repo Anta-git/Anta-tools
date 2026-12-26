@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { usePageTitle } from '../../components/usePageTitle';
-import { sourceUrl } from '../../site';
 import { localBackend, serverBackend } from './backend';
 import Board from './Board';
 import Chat from './Chat';
@@ -74,8 +73,7 @@ function SharedCanvas({ name }: { name: string }) {
         <Chat client={client} />
       </div>
       <p className="mt-4 text-sm text-muted">
-        Anyone with the link can draw here. It’s deleted after 30 days without a visit.{' '}
-        <a href={sourceUrl('src/features/canvas')} className="link">Source</a>
+        Anyone with the link can draw here. It’s deleted after 30 days without a visit.
       </p>
     </div>
   );

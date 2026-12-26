@@ -4,7 +4,7 @@ Source for [anta.tools](https://anta.tools).
 
 - `worker/` is the weather API and the server for the shared canvas. The weather API caches [Open-Meteo](https://open-meteo.com/) at the edge and serves an old copy if they stop answering.
 - `shared/` has the types and response parsing that both the API and the site use.
-- `src/features/` has the site's projects: the shared canvas ([notes](src/features/canvas/README.md)), forecast, text diff, sorting, and the board on the home page.
+- `src/features/` has the site's projects: the shared canvas ([notes](src/features/canvas/README.md)), weather forecast, text diff and sorting.
 
 React, TypeScript, Vite, Tailwind, Cloudflare Workers.
 

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../sorting/inputs';
 import { diff, type Edit } from './myers';
-import { toPatch } from './patch';
-import { diffText, diffWords, foldRows, splitLines, toRows } from './textDiff';
+import { diffText, diffWords, foldRows, splitLines, summarize, toRows } from './textDiff';
 
 function applyEdits<T>(edits: Edit[], a: T[], b: T[]): { from: T[]; to: T[] } {
   return {
@@ -46,13 +45,17 @@ describe('diff', () => {
 });
 
 describe('text diff', () => {
-  it('counts a missing newline at the end as a change', () => {
-    expect(splitLines('a\nb')).toEqual(['a\n', 'b']);
-    expect(diffText('a\nb', 'a\nb\n')).toMatchObject({ added: 1, removed: 1 });
+  it('treats a newline at the end as part of the last line', () => {
+    expect(splitLines('a\nb\n')).toEqual(['a', 'b']);
+    expect(splitLines('a\n\n')).toEqual(['a', '']);
+    expect(splitLines('')).toEqual([]);
   });
 
-  it('can ignore whitespace', () => {
-    expect(diffText('if (x) {\n  y\n', 'if  (x) {\n\ty\n', true)).toMatchObject({ added: 0, removed: 0 });
+  it('counts changed, added and removed lines', () => {
+    const count = (a: string, b: string, ignore = false) => summarize(toRows(diffText(a, b, ignore)));
+    expect(count('one\ntwo\nthree', 'one\n2\nthree\nfour')).toEqual({ changed: 1, added: 1, removed: 0 });
+    expect(count('one\ntwo', 'two')).toEqual({ changed: 0, added: 0, removed: 1 });
+    expect(count('if (x) {\n  y', 'if  (x) {\n\ty', true)).toEqual({ changed: 0, added: 0, removed: 0 });
   });
 
   it('marks only the words that changed', () => {
@@ -66,57 +69,5 @@ describe('text diff', () => {
     const after = lines.with(15, 'changed\n');
     const sections = foldRows(toRows(diffText(lines.join(''), after.join(''))));
     expect(sections.map((s) => [s.folded, s.rows.length])).toEqual([[true, 12], [false, 7], [true, 11]]);
-  });
-});
-
-/** Apply a unified patch strictly: positions, counts and context must all match. */
-function applyPatch(before: string, patch: string): string {
-  if (patch === '') return before;
-  const source = splitLines(before);
-  const lines = splitLines(patch).slice(2);
-  const output: string[] = [];
-  let at = 0;
-  for (let i = 0; i < lines.length; ) {
-    const header = /^@@ -(\d+),(\d+) \+(\d+),(\d+) @@/.exec(lines[i++]);
-    if (!header) throw new Error('Expected a hunk header');
-    const [startA, countA, startB, countB] = header.slice(1).map(Number);
-    const begin = countA === 0 ? startA : startA - 1;
-    while (at < begin) output.push(source[at++]);
-    expect(output).toHaveLength(countB === 0 ? startB : startB - 1);
-
-    let usedA = 0;
-    let usedB = 0;
-    while (usedA < countA || usedB < countB) {
-      const sign = lines[i][0];
-      let text = lines[i++].slice(1);
-      if (lines[i]?.startsWith('\\')) {
-        text = text.slice(0, -1);
-        i++;
-      }
-      if (sign !== '+') {
-        expect(source[at++]).toBe(text);
-        usedA++;
-      }
-      if (sign !== '-') {
-        output.push(text);
-        usedB++;
-      }
-    }
-  }
-  return output.concat(source.slice(at)).join('');
-}
-
-describe('toPatch', () => {
-  it('produces patches that turn the first text into the second', () => {
-    const text = () => randomText('abc', 40).join('\n') + (random() < 0.5 ? '\n' : '');
-    for (let run = 0; run < 500; run++) {
-      const before = text();
-      const after = text();
-      expect(applyPatch(before, toPatch(diffText(before, after)))).toBe(after);
-    }
-  });
-
-  it('is empty when nothing changed', () => {
-    expect(toPatch(diffText('same\n', 'same\n'))).toBe('');
   });
 });
