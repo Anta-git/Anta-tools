@@ -8,6 +8,7 @@ const jobs = [
     employer: 'Federal Reserve Bank of Kansas City',
     role: 'Software Engineer',
     dates: 'Apr 2022 to May 2023',
+    text: 'Built internal tools and web pages with React, Java and SQL.',
   },
   {
     employer: 'Cerner',
