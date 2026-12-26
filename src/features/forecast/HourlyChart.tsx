@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Forecast } from '../../../shared/weather';
 import { formatChance, formatHour, formatTemperature, formatWeekday, toTemperature, type Units } from './format';
+import { ticks, useWidth } from './chart';
 
 const LEFT = 40;
 const RIGHT = 12;
@@ -9,29 +10,6 @@ const TEMPERATURE_HEIGHT = 170;
 const RAIN_TOP = 246;
 const RAIN_HEIGHT = 56;
 const HEIGHT = 330;
-
-/** Draw at the real pixel width, so text stays readable on a phone. */
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    if (!ref.current) return;
-    const observer = new ResizeObserver(([entry]) => { setWidth(entry.contentRect.width); });
-    observer.observe(ref.current);
-    return () => { observer.disconnect(); };
-  }, []);
-  return [ref, width] as const;
-}
-
-/** Round gridline values covering the data. */
-function ticks(values: number[]): number[] {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const step = [2, 5, 10, 20].find((s) => (max - min) / s <= 4) ?? 25;
-  const first = Math.floor(min / step) * step;
-  const last = Math.max(first + step, Math.ceil(max / step) * step);
-  return Array.from({ length: (last - first) / step + 1 }, (_, i) => first + i * step);
-}
 
 /** Temperature and chance of rain for the next two days, one plot above the other. */
 export default function HourlyChart({ hours, units }: { hours: Forecast['hourly']; units: Units }) {

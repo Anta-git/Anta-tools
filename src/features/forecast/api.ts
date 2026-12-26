@@ -1,3 +1,4 @@
+import type { Scorecard, StationHistory } from '../../../shared/accuracy';
 import {
   forecastUrl,
   parseForecast,
@@ -50,3 +51,14 @@ export function loadForecast(at: Coordinates, signal: AbortSignal): Promise<Load
 export function searchPlaces(query: string, signal: AbortSignal): Promise<Loaded<Place[]>> {
   return load(`/api/places?${new URLSearchParams({ q: query }).toString()}`, searchUrl(query), parsePlaces, signal);
 }
+
+/** Null means the collector hasn't stored anything yet. */
+async function loadCollected<T>(path: string, signal: AbortSignal): Promise<T | null> {
+  const response = await fetch(path, { signal });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Request failed (${response.status.toString()})`);
+  return (await response.json()) as T;
+}
+
+export const loadScorecard = (path: string, signal: AbortSignal) => loadCollected<Scorecard>(path, signal);
+export const loadHistory = (path: string, signal: AbortSignal) => loadCollected<StationHistory>(path, signal);

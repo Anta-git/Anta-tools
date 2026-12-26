@@ -7,6 +7,11 @@ export const formatTemperature = (celsius: number, units: Units) =>
   // Adding 0 turns -0 into 0.
   `${(Math.round(toTemperature(celsius, units)) + 0).toString()}°`;
 
+/** Differences scale but don't shift: 1 °C apart is 1.8 °F apart, not 33.8. */
+export const toDifference = (celsius: number, units: Units) => (units === 'us' ? celsius * 1.8 : celsius);
+
+export const formatError = (celsius: number, units: Units) => `${toDifference(celsius, units).toFixed(1)}°`;
+
 export const formatWind = (kmh: number, units: Units) =>
   units === 'us' ? `${Math.round(kmh / 1.609344).toString()} mph` : `${Math.round(kmh).toString()} km/h`;
 
@@ -23,6 +28,7 @@ function format(local: string, options: Intl.DateTimeFormatOptions) {
 
 export const formatHour = (time: string) => format(time, { hour: 'numeric' });
 export const formatTime = (time: string) => format(time, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+export const formatDay = (time: string) => format(time, { month: 'short', day: 'numeric' });
 export const formatWeekday = (time: string) => format(time, { weekday: 'short' });
 
 /** WMO weather interpretation codes, as listed in the Open-Meteo documentation. */

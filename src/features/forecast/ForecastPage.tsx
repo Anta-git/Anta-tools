@@ -14,26 +14,19 @@ import {
 } from './format';
 import HourlyChart from './HourlyChart';
 import PlaceSearch from './PlaceSearch';
+import ScorecardSection from './ScorecardSection';
 import { useAsync } from './useAsync';
 
 const DEFAULT_PLACE = { name: 'Kansas City', latitude: 39.1, longitude: -94.58 };
 
 const notes = [
   {
-    heading: 'An API between the page and the data',
-    body: 'The page calls a small API on Cloudflare Workers, which checks the request, asks Open-Meteo and returns only the fields the page needs. Both sides share one set of TypeScript types, so changing the response breaks the build instead of the page.',
+    heading: 'Collecting',
+    body: 'Every five minutes a Worker checks a job table in D1 for airport-days it hasn’t collected. Each job fetches the measurements and the old forecasts, then saves both with the scores in one transaction. Failed jobs wait and retry. If a run dies halfway, its jobs come free again after ten minutes.',
   },
   {
-    heading: 'Caching',
-    body: 'Coordinates are rounded to about a kilometre so nearby requests share a cached answer. A forecast counts as fresh for ten minutes and is kept for a day: if Open-Meteo is down, the older copy is better than an error.',
-  },
-  {
-    heading: 'When things fail',
-    body: 'Open-Meteo limits requests by IP address, and Workers share theirs. If the API is refused and has nothing cached, the page asks Open-Meteo itself. Typing a new search cancels the one before it, so a slow answer can’t overwrite a newer one.',
-  },
-  {
-    heading: 'Tests',
-    body: 'The API takes its clock, cache and network as arguments. The tests use that to cover expired caches, upstream failures, malformed data and invalid requests without touching the network.',
+    heading: 'Scoring',
+    body: 'An hour only counts if all three models have a forecast for it, so none of them gains by skipping hard hours. The margins compare models on the same days. Days in a row have similar weather, so the true margins are a little wider than shown.',
   },
 ];
 
@@ -56,24 +49,26 @@ export default function ForecastPage() {
   return (
     <ProjectLayout
       title="Forecast"
-      summary="A week of weather for any place, served by a small caching API that runs at the network edge."
+      summary="Three weather models, checked every day against airport thermometers. Below that, the current forecast for anywhere."
       source="worker"
       notes={notes}
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div role="group" aria-label="Units" className="mb-4 flex gap-2">
+        <button type="button" className="button" aria-pressed={units === 'us'} onClick={() => { setUnits('us'); }}>
+          °F, mph
+        </button>
+        <button type="button" className="button" aria-pressed={units === 'metric'} onClick={() => { setUnits('metric'); }}>
+          °C, km/h
+        </button>
+      </div>
+      <ScorecardSection units={units} />
+
+      <div className="mt-12">
         <PlaceSearch
           onSelect={({ name, latitude, longitude }) => {
             setParams({ place: name, lat: latitude.toFixed(2), lon: longitude.toFixed(2) });
           }}
         />
-        <div role="group" aria-label="Units" className="flex gap-2">
-          <button type="button" className="button" aria-pressed={units === 'us'} onClick={() => { setUnits('us'); }}>
-            °F, mph
-          </button>
-          <button type="button" className="button" aria-pressed={units === 'metric'} onClick={() => { setUnits('metric'); }}>
-            °C, km/h
-          </button>
-        </div>
       </div>
 
       <section aria-label={`Weather in ${place.name}`} className="panel mt-6 min-h-[42rem] p-5 sm:p-8">
