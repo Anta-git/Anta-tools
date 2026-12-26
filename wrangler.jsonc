@@ -16,6 +16,12 @@
     "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
   },
   "migrations": [{ "tag": "canvas-rooms", "new_sqlite_classes": ["CanvasRoom"] }],
+  // Branch previews get their own canvases, apart from the live site's.
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
+    }
+  },
   "compatibility_flags": [
     "nodejs_compat"
   ]
