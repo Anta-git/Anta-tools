@@ -1,11 +1,12 @@
 # anta.tools
 
-My portfolio site: three small web projects, each with a working page, its source, its tests and notes on how it was built.
+My portfolio site: four web projects, each with a working page, its source, its tests and notes on how it was built.
 
 | Project | What it does | Worth a look |
 | --- | --- | --- |
 | [Sorting](https://anta.tools/sorting) | Plays five sorting algorithms step by step, in either direction, and counts their work | [`trace.ts`](src/features/sorting/trace.ts) rebuilds any step from periodic checkpoints |
 | [Text diff](https://anta.tools/diff) | Compares texts by line and by word, and exports a patch | [`myers.ts`](src/features/diff/myers.ts) implements Myers' O(ND) algorithm without a library |
+| [Canvas](https://anta.tools/canvas) | Drawing, pictures and chat on a canvas shared live with anyone who has the link | [`room.ts`](shared/canvas/room.ts) orders everyone's edits, and [`client.ts`](src/features/canvas/client.ts) survives lost connections |
 | [Forecast](https://anta.tools/forecast) | Shows a week of weather for any place | [`api.ts`](worker/api.ts) is a caching API that survives upstream failures |
 
 ## Stack
@@ -45,6 +46,7 @@ The logic in each feature is plain TypeScript with no React in it, which is what
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/forecast?lat=39.1&lon=-94.58` | Current conditions, 48 hours and 7 days, in metric units |
+| `GET /api/canvas/:name` | A WebSocket for one shared canvas |
 | `GET /api/places?q=columbia` | Up to six matching places |
 
 The `X-Cache` response header is `HIT`, `MISS` or `STALE`. Weather data comes from [Open-Meteo](https://open-meteo.com/).

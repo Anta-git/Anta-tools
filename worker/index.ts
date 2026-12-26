@@ -1,16 +1,16 @@
 /** Cloudflare Worker entry. Only /api/* reaches it; other paths are static files. */
 import { handleRequest } from './api';
-import { joinRoom, type OverdubRoom } from './overdub';
+import { handleCanvas, type CanvasRoom } from './canvas';
 
-export { OverdubRoom } from './overdub';
+export { CanvasRoom } from './canvas';
 
 interface Env {
-  OVERDUB: DurableObjectNamespace<OverdubRoom>;
+  CANVAS: DurableObjectNamespace<CanvasRoom>;
 }
 
 export default {
   fetch(request, env, ctx) {
-    if (new URL(request.url).pathname.startsWith('/api/overdub/')) return joinRoom(request, env.OVERDUB);
+    if (new URL(request.url).pathname.startsWith('/api/canvas/')) return handleCanvas(request, env.CANVAS);
     return handleRequest(request, {
       fetch: (url, init) => fetch(url, init),
       cache: caches.default,

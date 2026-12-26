@@ -11,11 +11,11 @@
     // Everything else is served as a static file without running the Worker.
     "run_worker_first": ["/api/*"]
   },
-  // One Durable Object per Overdub room.
+  // One Durable Object per shared canvas.
   "durable_objects": {
-    "bindings": [{ "name": "OVERDUB", "class_name": "OverdubRoom" }]
+    "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
   },
-  "migrations": [{ "tag": "overdub-rooms", "new_sqlite_classes": ["OverdubRoom"] }],
+  "migrations": [{ "tag": "canvas-rooms", "new_sqlite_classes": ["CanvasRoom"] }],
   "compatibility_flags": [
     "nodejs_compat"
   ]
