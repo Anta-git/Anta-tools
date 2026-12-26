@@ -4,6 +4,7 @@ import Footer from './components/Footer';
 import Header from './components/Header';
 import DiffPage from './features/diff/DiffPage';
 import ForecastPage from './features/forecast/ForecastPage';
+import OverdubPage from './features/overdub/OverdubPage';
 import SortingPage from './features/sorting/SortingPage';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
@@ -33,6 +34,8 @@ export default function App() {
       <main id="main" className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/overdub" element={<OverdubPage />} />
+          <Route path="/overdub/:room" element={<OverdubPage />} />
           <Route path="/sorting" element={<SortingPage />} />
           <Route path="/diff" element={<DiffPage />} />
           <Route path="/forecast" element={<ForecastPage />} />
