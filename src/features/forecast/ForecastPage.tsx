@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { parseCoordinates } from '../../../shared/weather';
+import HowItWorks from '../../components/HowItWorks';
 import { usePageTitle } from '../../components/usePageTitle';
 import { loadForecast } from './api';
 import {
@@ -130,6 +131,24 @@ export default function ForecastPage() {
       </section>
 
       <ScorecardSection units={units} />
+
+      <HowItWorks>
+        <p>
+          Forecast requests go through a Cloudflare Worker. It rounds the coordinates to two decimals, about a
+          kilometre, so that lookups close together share a cached answer. If Open-Meteo is down, the Worker sends the
+          last answer it has, up to a day old.
+        </p>
+        <p>
+          The accuracy scores come from a second job that runs every five minutes. Its queue is a table in D1,
+          Cloudflare’s SQLite database, with one row per airport per day. Taking a row also sets a time when it can be
+          taken again, so if a run crashes, a later one picks the work up. Failed rows are retried with longer and longer
+          waits.
+        </p>
+        <p>
+          The measurements, forecasts and scores for a day are saved in one transaction, so there’s never half a day in
+          the results. The averages are worked out when new scores come in, not when someone opens the page.
+        </p>
+      </HowItWorks>
     </div>
   );
 }

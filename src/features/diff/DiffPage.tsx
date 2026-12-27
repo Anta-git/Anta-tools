@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react';
+import HowItWorks from '../../components/HowItWorks';
 import ProjectLayout from '../../components/ProjectLayout';
 import DiffView from './DiffView';
 import Editor, { type HighlightedLine } from './Editor';
@@ -71,6 +72,23 @@ export default function DiffPage() {
           <DiffView key={`${deferredOriginal}\0${deferredChanged}`} rows={rows} />
         </>
       )}
+
+      <HowItWorks>
+        <p>
+          The comparison is Eugene Myers’s 1986 algorithm, which is also Git’s default. It looks for the fewest lines
+          you’d have to delete and insert to turn the first text into the second. Changed lines are then paired up, and
+          the same algorithm runs again on the words inside each pair. If a pair has less than 40% of its text in
+          common, only the lines are coloured, because marking nearly every word doesn’t help anyone.
+        </p>
+        <p>
+          Memory use grows with the square of the number of differences, so the search stops at 2,000. Past that,
+          everything between the first and last difference is shown as replaced.
+        </p>
+        <p>
+          A text box can’t colour parts of its own text. The highlights are on a second copy of the text, lined up
+          exactly behind the one you type in.
+        </p>
+      </HowItWorks>
     </ProjectLayout>
   );
 }

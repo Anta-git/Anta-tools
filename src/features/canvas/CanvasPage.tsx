@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import HowItWorks from '../../components/HowItWorks';
 import { usePageTitle } from '../../components/usePageTitle';
 import { localBackend, serverBackend } from './backend';
 import Board from './Board';
@@ -122,6 +123,23 @@ function SharedCanvas({ name }: { name: string }) {
         Anyone with the link can draw here. It’s gone once everyone leaves, unless you save it. Saves are kept in
         this browser only.
       </p>
+      <HowItWorks>
+        <p>
+          Each canvas is a Cloudflare Durable Object, a small server that only exists once, and every browser on the
+          canvas has a WebSocket open to it. It puts edits in the order they arrive and sends them to everyone, so all
+          the copies end up the same. If two people move the same picture, the later move wins.
+        </p>
+        <p>
+          Your own edits don’t wait for that. The page draws them straight away on top of the last version the server
+          confirmed. They’re numbered, so after a lost connection the page can send them again and the server skips any
+          it already has.
+        </p>
+        <p>
+          The server keeps the canvas in memory and never writes it to a database. If it restarts while people are
+          drawing, their browsers still have full copies and hand them back when they reconnect. Saves go into
+          IndexedDB, which is storage inside your own browser.
+        </p>
+      </HowItWorks>
       {showingSaves && <SavesDialog current={name} onOpen={openSave} onClose={() => { setShowingSaves(false); }} />}
     </div>
   );
