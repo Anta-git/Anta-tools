@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import HowItWorks from '../../components/HowItWorks';
 import ProjectLayout from '../../components/ProjectLayout';
 import { algorithmKeys, algorithms, type AlgorithmKey } from './algorithms';
 import { inputShapes, makeInput, type InputShape } from './inputs';
@@ -115,6 +116,19 @@ export default function SortingPage() {
         Times are estimates: comparisons plus writes, multiplied by how long one took on average when each sort was
         timed in Node.js on shuffled data. Your computer will differ. The animation speed has nothing to do with it.
       </p>
+
+      <HowItWorks>
+        <p>
+          Each sort is a generator function that yields every comparison, swap and write as it makes it. The page runs
+          all five to the end before you press play and keeps the list of steps. The animation reads from that list, and
+          so do the counts in the table.
+        </p>
+        <p>
+          Going backwards would be awkward if the page only had the steps, so it also saves a copy of the array every
+          256 of them. To show any point on the slider, it takes the last copy before that point and replays the steps
+          in between.
+        </p>
+      </HowItWorks>
     </ProjectLayout>
   );
 }
