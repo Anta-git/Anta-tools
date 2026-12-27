@@ -28,7 +28,7 @@ const SCHEMA = [
     station TEXT NOT NULL,
     hour INTEGER NOT NULL,
     model TEXT NOT NULL,
-    d1 REAL, d2 REAL, d3 REAL, d4 REAL, d5 REAL, d6 REAL, d7 REAL,
+    d1 REAL, d2 REAL, d3 REAL, d4 REAL, d5 REAL, d6 REAL,
     PRIMARY KEY (station, hour, model)
   ) WITHOUT ROWID`,
   // Sums, not averages, so days and stations can be added together correctly.

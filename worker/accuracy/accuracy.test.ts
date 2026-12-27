@@ -140,7 +140,7 @@ describe('collector', { timeout: 30_000 }, () => {
     ]);
     expect(dayTwo.scores[3]).toMatchObject({ forecaster: 'repeat', error: 0 });
     // The first scoreable day needs an observation from `lead` days before it.
-    expect(scorecard?.leads.map((l) => l.hours / 24 / STATIONS.length)).toEqual([13, 12, 11, 10, 9, 8, 7]);
+    expect(scorecard?.leads.map((l) => l.hours / 24 / STATIONS.length)).toEqual([13, 12, 11, 10, 9, 8]);
   });
 
   it('gets the same scores when a day fails first and is collected last', async () => {
