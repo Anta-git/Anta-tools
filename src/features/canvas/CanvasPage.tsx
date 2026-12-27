@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { usePageTitle } from '../../components/usePageTitle';
 import { localBackend, serverBackend } from './backend';
 import Board from './Board';
 import Chat from './Chat';
 import { CanvasClient } from './client';
+import { thumbnail } from './painter';
+import SavesDialog from './SavesDialog';
+import { readSave, writeSave, type Save } from './saves';
 
 function newCanvasName(): string {
   const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -44,10 +47,49 @@ function SharedCanvas({ name }: { name: string }) {
   useSyncExternalStore(client.subscribe, () => client.version);
   const [copied, setCopied] = useState(false);
 
+  const [justSaved, setJustSaved] = useState(false);
+  const [showingSaves, setShowingSaves] = useState(false);
+  const navigate = useNavigate();
+
   useEffect(() => {
-    client.start();
-    return () => { client.stop(); };
+    let gone = false;
+    // Without anywhere to save, there's nothing to load either.
+    void readSave(name).catch(() => undefined).then((save) => { if (!gone) client.start(save); });
+    return () => {
+      gone = true;
+      client.stop();
+    };
+  }, [client, name]);
+
+  useEffect(() => {
+    const active = () => { client.active(); };
+    const events = ['pointermove', 'pointerdown', 'keydown'] as const;
+    for (const event of events) window.addEventListener(event, active);
+    return () => { for (const event of events) window.removeEventListener(event, active); };
   }, [client]);
+
+  useWarningBeforeLeaving(client);
+
+  const save = async () => {
+    try {
+      const copy = await client.copy();
+      await writeSave({ ...copy, name, savedAt: Date.now(), thumbnail: await thumbnail(copy, 640, 400) });
+      client.saved();
+      setJustSaved(true);
+      setTimeout(() => { setJustSaved(false); }, 2000);
+    } catch {
+      client.showNotice('That didn’t save. Your browser may be out of space, or blocking it.');
+    }
+  };
+
+  const openSave = (chosen: Save) => {
+    if (chosen.name === name) {
+      client.bring(chosen);
+      setShowingSaves(false);
+    } else if (canLeave(client)) {
+      void navigate(`/canvas/${chosen.name}`);
+    }
+  };
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(
@@ -61,8 +103,12 @@ function SharedCanvas({ name }: { name: string }) {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-4">
         <h1 className="text-2xl">Canvas</h1>
         <p role="status" className="text-muted">{statusOf(client)}</p>
-        <div className="flex items-center gap-4 sm:ml-auto">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:ml-auto">
           <Link to="/canvas" className="link">New canvas</Link>
+          <button type="button" className="button" onClick={() => { setShowingSaves(true); }}>My saves</button>
+          <button type="button" className="button" onClick={() => { void save(); }}>
+            {justSaved ? 'Saved it' : 'Save'}
+          </button>
           <button type="button" onClick={copyLink} disabled={client.usingFallback} className="button button-primary">
             {copied ? 'Link copied' : 'Copy link to share'}
           </button>
@@ -73,16 +119,47 @@ function SharedCanvas({ name }: { name: string }) {
         <Chat client={client} />
       </div>
       <p className="mt-4 text-sm text-muted">
-        Anyone with the link can draw here. It’s deleted after 30 days without a visit.
+        Anyone with the link can draw here. It’s gone once everyone leaves, unless you save it. Saves are kept in
+        this browser only.
       </p>
+      {showingSaves && <SavesDialog current={name} onOpen={openSave} onClose={() => { setShowingSaves(false); }} />}
     </div>
   );
+}
+
+/** While someone else is here the canvas carries on without you. */
+const wouldLose = (client: CanvasClient) =>
+  client.unsaved && client.items.size > 0 && (client.people.length < 2 || client.status !== 'online');
+
+const canLeave = (client: CanvasClient) =>
+  !wouldLose(client) || window.confirm('You haven’t saved this canvas, and nobody else is on it. Leave anyway?');
+
+function useWarningBeforeLeaving(client: CanvasClient) {
+  useEffect(() => {
+    const closing = (event: BeforeUnloadEvent) => { if (wouldLose(client)) event.preventDefault(); };
+    // Links inside the site don't unload the page.
+    const clicking = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      const elsewhere = !link || link.target === '_blank' || link.origin !== window.location.origin
+        || event.ctrlKey || event.metaKey || event.shiftKey;
+      if (elsewhere || link.hash || canLeave(client)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('beforeunload', closing);
+    window.addEventListener('click', clicking, true);
+    return () => {
+      window.removeEventListener('beforeunload', closing);
+      window.removeEventListener('click', clicking, true);
+    };
+  }, [client]);
 }
 
 function statusOf(client: CanvasClient): string {
   if (client.notice) return client.notice;
   if (client.usingFallback) return 'The server isn’t answering, so this canvas only exists in this tab.';
   if (client.status === 'online') return '';
+  if (client.status === 'resting') return 'Paused while you were away. Move the mouse to carry on.';
   if (!client.you) return 'Connecting…';
   return client.unsent > 0
     ? 'Connection lost. What you’ve done will be sent when it’s back.'

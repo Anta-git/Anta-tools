@@ -32,13 +32,22 @@ export type Items = Map<string, Item>;
 
 export type Change =
   | { do: 'add'; item: Item }
+  /** Puts back a copy that someone kept. Anything that's already here stays as it is. */
+  | { do: 'bring'; items: Item[] }
   | { do: 'place'; id: string; box: Box }
   | { do: 'remove'; id: string };
+
+const add = (items: Items, item: Item) => {
+  if (!items.has(item.id)) items.set(item.id, item);
+};
 
 export function apply(items: Items, change: Change): void {
   switch (change.do) {
     case 'add':
-      if (!items.has(change.item.id)) items.set(change.item.id, change.item);
+      add(items, change.item);
+      return;
+    case 'bring':
+      for (const item of change.items) add(items, item);
       return;
     case 'place': {
       const item = items.get(change.id);
@@ -50,11 +59,13 @@ export function apply(items: Items, change: Change): void {
   }
 }
 
-/** The change that would undo this one, worked out before it's applied. */
+/** The change that would undo this one, worked out before it's applied. Null if there isn't one. */
 export function inverse(items: Items, change: Change): Change | null {
   switch (change.do) {
     case 'add':
       return { do: 'remove', id: change.item.id };
+    case 'bring':
+      return null;
     case 'place': {
       const item = items.get(change.id);
       return item?.kind === 'picture' ? { do: 'place', id: item.id, box: boxOf(item) } : null;

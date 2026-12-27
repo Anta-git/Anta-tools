@@ -1,6 +1,5 @@
-import type { Item } from '../../../shared/canvas/model';
-import { PING, PONG, type ChatLine, type ClientMessage, type ServerMessage } from '../../../shared/canvas/protocol';
-import { Room, type Member } from '../../../shared/canvas/room';
+import { PING, PONG, type ClientMessage, type ServerMessage } from '../../../shared/canvas/protocol';
+import { Room } from '../../../shared/canvas/room';
 
 export interface Ids {
   /** New every time the page loads. Lets the server recognise edits it's sent twice. */
@@ -24,9 +23,9 @@ export interface Connection {
 /** Everything the page needs from a server. */
 export interface Backend {
   connect: (ids: Ids, handlers: Handlers) => Connection;
-  /** Returns the id of the stored file. */
-  upload: (ids: Ids, picture: Blob) => Promise<string>;
-  fileUrl: (file: string) => string;
+  /** Gives everyone on the canvas a picture, under an id chosen here. Sending it twice does no harm. */
+  upload: (ids: Ids, file: string, picture: Blob) => Promise<void>;
+  download: (file: string) => Promise<Blob>;
 }
 
 export function serverBackend(name: string): Backend {
@@ -48,43 +47,26 @@ export function serverBackend(name: string): Backend {
         close: () => { socket.close(); },
       };
     },
-    upload: async ({ client }, picture) => {
-      const response = await fetch(`${base}/files?client=${client}`, { method: 'POST', body: picture });
-      const body = await response.json() as { file?: string; error?: string };
-      if (!body.file) throw new Error(body.error ?? 'The upload didn’t work');
-      return body.file;
+    upload: async ({ client }, file, picture) => {
+      const response = await fetch(`${base}/files/${file}?client=${client}`, { method: 'PUT', body: picture });
+      if (response.ok) return;
+      const { error } = await response.json() as { error?: string };
+      throw new Error(error ?? 'The upload didn’t work');
     },
-    fileUrl: (file) => `${base}/files/${file}`,
+    download: async (file) => {
+      const response = await fetch(`${base}/files/${file}`);
+      if (!response.ok) throw new Error('That picture is gone');
+      return response.blob();
+    },
   };
 }
 
 /** A canvas inside this tab, run by the same code the server uses. */
 export function localBackend(): Backend {
-  const members = new Map<Handlers, { member: Member; heardAt: number }>();
-  const items = new Map<string, Item>();
-  const chat: ChatLine[] = [];
-  const lastEdits = new Map<string, number>();
-  const files = new Map<string, string>();
-
   const room = new Room<Handlers>({
     now: () => Date.now(),
-    members: () => [...members].map(([handlers, { member }]) => [handlers, member]),
-    heardAt: (handlers) => members.get(handlers)?.heardAt ?? 0,
-    attach: (handlers, member) => { members.set(handlers, { member, heardAt: Date.now() }); },
     send: (handlers, message) => { handlers.message(message); },
-    disconnect: (handlers, reason) => {
-      members.delete(handlers);
-      handlers.close(reason);
-    },
-  }, {
-    items: () => [...items.values()],
-    chat: () => [...chat],
-    hasFile: (file) => files.has(file),
-    lastEdit: (client) => lastEdits.get(client) ?? 0,
-    setLastEdit: (client, n) => { lastEdits.set(client, n); },
-    putItem: (item) => { items.set(item.id, item); },
-    removeItem: (id) => { items.delete(id); },
-    addChat: (line) => { chat.push(line); },
+    disconnect: (handlers, reason) => { handlers.close(reason); },
   });
 
   return {
@@ -92,37 +74,18 @@ export function localBackend(): Backend {
       // A real socket never answers before the caller has finished opening it.
       queueMicrotask(() => { room.join(handlers, client, browser); });
       return {
-        send: (message) => {
-          const entry = members.get(handlers);
-          if (entry) room.receive(handlers, entry.member, JSON.stringify(message));
-        },
-        ping: () => {
-          const entry = members.get(handlers);
-          if (!entry) return;
-          entry.heardAt = Date.now();
-          handlers.pong();
-        },
-        close: () => {
-          if (!members.delete(handlers)) return;
-          room.leave(handlers);
-          handlers.close('');
-        },
+        send: (message) => { room.receive(handlers, JSON.stringify(message)); },
+        ping: () => { if (room.heardFrom(handlers)) handlers.pong(); },
+        close: () => { if (room.leave(handlers)) handlers.close(''); },
       };
     },
-    upload: async (_, picture) => {
-      const file = crypto.randomUUID();
-      files.set(file, await asDataUrl(picture));
-      return file;
+    upload: ({ client }, file, picture) => {
+      const problem = room.addFile(client, file, picture);
+      return problem ? Promise.reject(new Error(problem)) : Promise.resolve();
     },
-    fileUrl: (file) => files.get(file) ?? '',
+    download: (file) => {
+      const found = room.files.get(file);
+      return found ? Promise.resolve(found) : Promise.reject(new Error('That picture is gone'));
+    },
   };
-}
-
-function asDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => { resolve(reader.result as string); };
-    reader.onerror = () => { reject(new Error('Couldn’t read that picture')); };
-    reader.readAsDataURL(blob);
-  });
 }

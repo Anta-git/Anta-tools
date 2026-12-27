@@ -20,11 +20,14 @@
     "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
   },
   "migrations": [{ "tag": "canvas-rooms", "new_sqlite_classes": ["CanvasRoom"] }],
+  // Canvases one address can open in a minute.
+  "ratelimits": [{ "name": "OPENS", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
   // Branch previews get their own canvases, apart from the live site's.
   "previews": {
     "durable_objects": {
       "bindings": [{ "name": "CANVAS", "class_name": "CanvasRoom" }]
-    }
+    },
+    "ratelimits": [{ "name": "OPENS", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
   },
   "compatibility_flags": [
     "nodejs_compat"
