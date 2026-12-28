@@ -4,6 +4,7 @@ import Header from './components/Header';
 import CanvasPage from './features/canvas/CanvasPage';
 import DiffPage from './features/diff/DiffPage';
 import ForecastPage from './features/forecast/ForecastPage';
+import MediaManagerPage from './features/media-manager/MediaManagerPage';
 import SortingPage from './features/sorting/SortingPage';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
@@ -31,6 +32,7 @@ export default function App() {
       <main id="main" className="flex-1 pb-12">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/media-manager" element={<MediaManagerPage />} />
           <Route path="/canvas" element={<CanvasPage />} />
           <Route path="/canvas/:name" element={<CanvasPage />} />
           <Route path="/sorting" element={<SortingPage />} />
