@@ -5,7 +5,8 @@ Source for [anta.tools](https://anta.tools).
 - `worker/` is the weather API and the server for the shared canvas. The weather API caches [Open-Meteo](https://open-meteo.com/) at the edge and serves an old copy if they stop answering.
 - `worker/accuracy/` scores weather models against airport thermometers. A cron job runs every five minutes, works through a job table in D1 and stores the results there. Wrangler creates the database on the first deploy, and the job creates its tables.
 - `shared/` has the types and response parsing that both the API and the site use.
-- `src/features/` has the site's projects: the shared canvas ([notes](src/features/canvas/README.md)), weather forecast, text diff and sorting.
+- `src/features/` has the site's projects: the shared canvas ([notes](src/features/canvas/README.md)), weather forecast, text diff, sorting and the page for Media Manager.
+- `public/media-manager/demo/` is built in the media-manager-tool repository by `node demo/record.mjs`. Replace the whole folder to update it.
 
 React, TypeScript, Vite, Tailwind, Cloudflare Workers.
 
