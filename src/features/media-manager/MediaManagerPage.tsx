@@ -3,6 +3,8 @@ import ProjectLayout from '../../components/ProjectLayout';
 import screenshot from './screenshot.webp';
 
 const demo = '/media-manager/demo/';
+const code = 'https://github.com/Anta-git/media-manager-tool';
+const download = `${code}/releases/latest/download`;
 
 export default function MediaManagerPage() {
   return (
@@ -13,11 +15,20 @@ export default function MediaManagerPage() {
       <a href={demo} className="block border border-line">
         <img src={screenshot} width={1600} height={1000} alt="The library page, with a search box, tags and a grid of photos" />
       </a>
-      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <a href={demo} className="button">Open the demo</a>
-        <p className="text-muted">
-          The app is written in Java, with a PostgreSQL database. The demo shows results saved from it, on 93 sample
-          pictures.
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <a href={`${download}/media-manager-windows.zip`} className="button button-primary">Download for Windows</a>
+        <a href={`${download}/media-manager-linux.tar.gz`} className="button">Download for Linux</a>
+        <a href={demo} className="button">Try the demo</a>
+      </div>
+      <div className="mt-5 max-w-[68ch] space-y-3 text-muted">
+        <p>
+          On Windows, unzip the download and open <code>media-manager.exe</code>. It opens in your browser, but your
+          pictures never leave your computer. There’s nothing else to install. Windows may warn about an unknown
+          publisher, because the app isn’t signed.
+        </p>
+        <p>
+          The app is written in Java, with a PostgreSQL database. <a href={code} className="link">The code is on GitHub</a>,
+          along with how to run it on Linux or a Mac.
         </p>
       </div>
 
@@ -39,8 +50,8 @@ export default function MediaManagerPage() {
           explains.
         </p>
         <p>
-          This site has no Java server. A script ran the real app on the sample pictures and saved its answers for every
-          tag and a few longer searches, and the demo reads those.
+          The demo is the app’s own page without the Java part behind it. A script ran the real app on the sample
+          pictures and saved its answers for every tag and a few example searches, so those are the only ones it can show.
         </p>
       </HowItWorks>
     </ProjectLayout>
