@@ -538,8 +538,13 @@ export class CanvasClient {
     }
     const current = this.live.get(from);
     if (live.kind === 'stroke') {
-      if (current?.kind === 'stroke' && current.id === live.id) current.points.push(...live.points);
-      else this.live.set(from, live);
+      if (current?.kind === 'stroke' && current.id === live.id) {
+        // The server checks each message but doesn't add them up, so a page that lies could go on forever.
+        if (current.points.length + live.points.length > LIMITS.pointsPerStroke * 2) return;
+        current.points.push(...live.points);
+      } else {
+        this.live.set(from, live);
+      }
       const [x = 0, y = 0] = live.points.slice(-2);
       this.cursors.set(from, { x, y });
     } else {

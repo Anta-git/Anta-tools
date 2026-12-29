@@ -1,6 +1,7 @@
 /** Cloudflare Worker entry. Only /api/* reaches it; other paths are static files. */
 import { STATIONS } from '../shared/accuracy';
 import { runCollector } from './accuracy/collect';
+import { addressKey } from './address';
 import { handleRequest } from './api';
 import { handleCanvas, type CanvasEnv } from './canvas';
 
@@ -8,6 +9,8 @@ export { CanvasRoom } from './canvas';
 
 interface Env extends CanvasEnv {
   DB: D1Database;
+  /** How often one address can make us ask Open-Meteo. Set in wrangler.jsonc. */
+  LOOKUPS: RateLimit;
 }
 
 export default {
@@ -17,6 +20,7 @@ export default {
       fetch: (url, init) => fetch(url, init),
       cache: caches.default,
       db: env.DB,
+      mayAsk: async () => (await env.LOOKUPS.limit({ key: addressKey(request) })).success,
       waitUntil: (promise) => { ctx.waitUntil(promise); },
       now: () => Date.now(),
     });

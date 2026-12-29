@@ -30,6 +30,8 @@ export interface Platform {
     put: (key: string, response: Response) => Promise<void>;
   };
   db: D1Database;
+  /** Whether this visitor can make us ask Open-Meteo again. It only allows us so many requests a day. */
+  mayAsk: () => Promise<boolean>;
   waitUntil: (promise: Promise<unknown>) => void;
   now: () => number;
 }
@@ -44,7 +46,8 @@ interface Source {
 
 /** Ask Open-Meteo. The URL is built from cleaned input, so it doubles as the key. */
 function openMeteo(url: string, parse: (data: unknown) => unknown, freshSeconds: number): Source {
-  const load = async ({ fetch }: Platform) => {
+  const load = async ({ fetch, mayAsk }: Platform) => {
+    if (!(await mayAsk())) throw new TooMany();
     const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!response.ok) throw new Error(`Open-Meteo answered ${response.status.toString()}`);
     return parse(await response.json());
@@ -55,6 +58,8 @@ function openMeteo(url: string, parse: (data: unknown) => unknown, freshSeconds:
 const KEEP_SECONDS = 24 * 60 * 60;
 const TIMEOUT_MS = 5000;
 const STORED_AT = 'X-Stored-At';
+
+class TooMany extends Error {}
 
 type CacheStatus = 'HIT' | 'MISS' | 'STALE';
 
@@ -131,8 +136,10 @@ async function cached({ key, load, freshSeconds }: Source, platform: Platform): 
     );
     return reply(body, 'MISS');
   } catch (error) {
-    console.error('Loading failed', error);
+    const limited = error instanceof TooMany;
+    if (!limited) console.error('Loading failed', error);
     if (stored) return reply(await stored.json(), 'STALE');
+    if (limited) return failure(429, 'Too many requests. Wait a minute and try again.', { 'Retry-After': '60' });
     return failure(502, 'The weather service is unavailable');
   }
 }

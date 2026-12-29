@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { pictureType } from '../shared/canvas/files';
 import { LIMITS, PING, PONG } from '../shared/canvas/protocol';
 import { Room } from '../shared/canvas/room';
+import { addressKey } from './address';
 
 const SWEEP_MS = 60_000;
 
@@ -131,7 +132,7 @@ export async function handleCanvas(request: Request, env: CanvasEnv): Promise<Re
 
   if (request.headers.get('Upgrade') !== 'websocket') return failure(426, 'Connect with a WebSocket');
   if (!PRIVATE_ID.test(url.searchParams.get('browser') ?? '')) return failure(400, 'Missing browser id');
-  const { success } = await env.OPENS.limit({ key: request.headers.get('CF-Connecting-IP') ?? '' });
+  const { success } = await env.OPENS.limit({ key: addressKey(request) });
   if (!success) return turnAway('That’s a lot of canvases. Wait a minute and it’ll open.');
   return room.fetch(request);
 }
