@@ -395,6 +395,16 @@ describe('people', () => {
     expect(new Set(Array.from({ length: 200 }, () => nameFor(crypto.randomUUID()))).size).toBeGreaterThan(190);
   });
 
+  it('stops collecting a stroke that never ends', async () => {
+    const { alice, backend } = await twoPeople();
+    const mallory = backend.connect(ids(), quiet);
+    await settle();
+    const live = { kind: 'stroke', id: 'endless-stroke', ...pen, points: Array<number>(LIMITS.pointsPerStroke).fill(1) } as const;
+    for (let i = 0; i < 10; i++) mallory.send({ type: 'live', live: { ...live, points: [...live.points] } });
+    const [seen] = [...alice.live.values()];
+    expect(seen.kind === 'stroke' && seen.points.length).toBe(LIMITS.pointsPerStroke * 2);
+  });
+
   it('replaces a dead connection when the same page comes back', async () => {
     const { alice, backend } = await twoPeople();
     const who = ids();

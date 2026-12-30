@@ -56,7 +56,7 @@ take SVG because it can carry scripts. Pictures sit under the ink, so the eraser
 ## Limits
 
 - 20 people, 5,000 items and 60 pictures to a canvas, 1.5 MB a picture, and 20 MB altogether.
-- Each connection has a message limit, and each address can open 30 canvases a minute.
+- Each connection has a message limit, and each address can open 30 canvases a minute. A home IPv6 network counts as one address.
 - Cloudflare's free plan runs out after about 28 hours of open canvases a day, added together. The canvas then
   stops until midnight UTC.
 - Anyone with the link can draw, delete and chat. There is no moderation, which is why there's no public canvas.

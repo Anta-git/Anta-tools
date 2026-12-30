@@ -5,6 +5,7 @@ import { openMeteoForecast } from '../shared/fixtures';
 function setup(upstream: () => Response) {
   const store = new Map<string, Response>();
   let time = 1_000_000;
+  let allowed = true;
   const fetch = vi.fn<Platform['fetch']>(() => Promise.resolve(upstream()));
   const platform: Platform = {
     fetch,
@@ -16,11 +17,13 @@ function setup(upstream: () => Response) {
         return Promise.resolve();
       },
     },
+    mayAsk: () => Promise.resolve(allowed),
     waitUntil: () => undefined,
     now: () => time,
   };
   return {
     fetch,
+    stopAsking: () => { allowed = false; },
     advanceMinutes: (minutes: number) => { time += minutes * 60_000; },
     get: (path: string, init?: RequestInit) =>
       handleRequest(new Request(`https://example.com${path}`, init), platform),
@@ -46,6 +49,17 @@ describe('weather API', () => {
     await api.get(forecast);
     const nearby = await api.get('/api/forecast?lat=38.9489&lon=-92.3301');
     expect(nearby.headers.get('X-Cache')).toBe('HIT');
+  });
+
+  it('stops asking for a visitor who has asked too often, but still serves what it has', async () => {
+    const api = setup(() => Response.json(openMeteoForecast));
+    await api.get(forecast);
+    api.stopAsking();
+    expect((await api.get(forecast)).headers.get('X-Cache')).toBe('HIT');
+    api.advanceMinutes(11);
+    expect((await api.get(forecast)).headers.get('X-Cache')).toBe('STALE');
+    expect((await api.get('/api/forecast?lat=1&lon=1')).status).toBe(429);
+    expect(api.fetch).toHaveBeenCalledOnce();
   });
 
   it('refreshes an old forecast, or serves it if the refresh fails', async () => {

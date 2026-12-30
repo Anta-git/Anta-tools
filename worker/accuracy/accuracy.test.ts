@@ -236,6 +236,7 @@ describe('accuracy endpoints', { timeout: 30_000 }, () => {
       db,
       fetch: () => Promise.reject(new Error('unused')),
       cache: { match: () => Promise.resolve(undefined), put: () => Promise.resolve() },
+      mayAsk: () => Promise.resolve(true),
       waitUntil: () => undefined,
       now: () => NOON * 1000,
     });

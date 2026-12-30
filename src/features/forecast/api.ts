@@ -23,7 +23,8 @@ const sources: Record<string, string> = {
 
 /**
  * Ask our API first. If it can't reach Open-Meteo, which limits requests by IP
- * address and sees many Workers behind the same ones, ask from the browser.
+ * address and sees many Workers behind the same ones, ask from the browser. The
+ * same goes if our API says this visitor has asked too often.
  */
 async function load<T>(
   path: string,
@@ -36,7 +37,7 @@ async function load<T>(
     const data = (await response.json()) as T;
     return { data, source: sources[response.headers.get('X-Cache') ?? ''] ?? 'the API' };
   }
-  if (response.status !== 502) throw new Error(`Request failed (${response.status.toString()})`);
+  if (response.status !== 502 && response.status !== 429) throw new Error(`Request failed (${response.status.toString()})`);
 
   const direct = await fetch(upstream, { signal });
   if (!direct.ok) throw new Error(`Request failed (${direct.status.toString()})`);
